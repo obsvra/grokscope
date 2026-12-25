@@ -1,0 +1,56 @@
+UNAME_S := $(shell uname -s)
+CC ?= cc
+
+ifeq ($(UNAME_S),Darwin)
+  CFLAGS  := -O3 -std=c11 -Wall -Wextra -pthread -DACCELERATE_NEW_LAPACK
+  LDFLAGS := -framework Accelerate -lm
+else
+  CFLAGS  := -O3 -std=c11 -Wall -Wextra -pthread
+  LDFLAGS := -lopenblas -lm
+endif
+
+BUILD_DIR := build
+PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune
+BINS  := $(addprefix $(BUILD_DIR)/,$(PROGS))
+
+.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-all
+
+all: $(BINS)
+
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+$(BUILD_DIR)/%: src/%.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $< $(LDFLAGS) -o $@
+
+clean:
+	rm -rf $(BUILD_DIR)
+
+# Fast compile + startup self-check sanity (does not overwrite data/*.json)
+check: all
+	./$(BUILD_DIR)/poison --calibrate
+	./$(BUILD_DIR)/bottleneck --calibrate
+
+# Exact reproduction targets (writes JSON outputs into data/)
+run-baseline: $(BUILD_DIR)/grokking
+	cd data && ../$(BUILD_DIR)/grokking --run-all quad adamw 0.01 1500 1.0
+
+run-bottleneck: $(BUILD_DIR)/bottleneck
+	cd data && ../$(BUILD_DIR)/bottleneck --run-all 0.5 4000 0.5 6000
+
+run-s5: $(BUILD_DIR)/s5_grok
+	cd data && ../$(BUILD_DIR)/s5_grok --run-all 1.0 2500 0.8 6000
+
+run-poison: $(BUILD_DIR)/poison
+	cd data && ../$(BUILD_DIR)/poison --run-all 1.0 4.0 4000
+
+run-mystery1: $(BUILD_DIR)/mystery1_poison
+	cd data && ../$(BUILD_DIR)/mystery1_poison
+
+run-mystery2: $(BUILD_DIR)/mystery2_valley
+	cd data && ../$(BUILD_DIR)/mystery2_valley
+
+run-mystery3: $(BUILD_DIR)/mystery3_s5_prune
+	cd data && ../$(BUILD_DIR)/mystery3_s5_prune
+
+run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3

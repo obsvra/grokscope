@@ -1,0 +1,108 @@
+# `grokscope`
+
+**A zero-dependency C11 microscope for grokking** — exploring how tiny neural networks transition from memorizing flashcards to discovering Fourier wave circuits, non-commutative $S_5$ permutation algebra, and self-denoising label-noise detection.
+
+No PyTorch, no Python runtime, no GPU required. Seven self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~400 runs) in a few minutes on a laptop.
+
+---
+
+## Interactive Explorers (`docs/`)
+
+Browse the interactive visualizations directly (or enable GitHub Pages at **Settings → Pages → `main` / `/docs`**):
+
+| Explorer | Runs | What It Shows |
+| --- | ---: | --- |
+| [**`docs/deep_dive_report.html`**](docs/deep_dive_report.html) | 225 | **Start here.** Verdict scorecard across all 3 stress tests: blind Otsu self-cleaning, `+1` shift scatter, debunked ReLU width valley, and $S_5$ `6D`-irrep surgical clamp. |
+| [`docs/grokking_explorer.html`](docs/grokking_explorer.html) | 59 | Baseline modular addition & multiplication (`mod 59`): flat population spectra hiding `92.4%` monochromatic neurons, holographic redundancy, and discrete-log / Legendre symbol discovery. |
+| [`docs/bottleneck_explorer.html`](docs/bottleneck_explorer.html) | 52 | Squeezing hidden width `H = 256 → 8`: fault-tolerant hologram collapsing into a fragile 6-mode sparse crystal with phase-canceling neuron pairs. |
+| [`docs/s5_explorer.html`](docs/s5_explorer.html) | 9 | Non-commutative $S_5$ permutation composition (`14,400` pairs, exact 7-irrep Peter-Weyl basis verified $\Phi\Phi^T = I$ to `3.4e-15`). |
+| [`docs/poison_explorer.html`](docs/poison_explorer.html) | 83 | Corrupted flashcards: self-denoising rebellion timelines, bimodal loss histograms, `8 × 7` phase diagram, random vs. coordinated `+1` shift lies, and `Quad` vs. `ReLU`. |
+
+---
+
+## Plain-English Summary & Verified Scorecard
+
+When you train a tiny neural network long enough with weight decay, it stops memorizing individual flashcards and snaps onto the underlying rule ("grokking"). `grokscope` asks four questions:
+
+1. **What's inside the circuit?** Even when the population spectrum looks flat, individual neurons specialize into near-pure sine waves (`92.4%` mean purity) tiled holographically across the network. On modular multiplication, neurons discover discrete logs—including the Legendre symbol `(x/59)` at `99.83%` purity.
+2. **What happens when you squeeze it (`H = 256 → 8`)?** The forgiving hologram collapses into a fragile 6-mode crystal where losing one frequency breaks accuracy (`17.6%`).
+3. **Does this work when order matters ($S_5$ shuffling, `AB ≠ BA`)?** Yes—the network discovers the exact 7 irreducible matrix representations of $S_5$ (`99.35%` test accuracy, `0.998` inner-index alignment).
+4. **What happens when you poison the flashcards?** Strong weight decay forces a **self-denoising rebellion** that overrides random lies with the true rule, exposes bad cards with near-perfect AUROC, and—even more surprisingly—leaves a microscopic "Ghost Fingerprint" even when the model memorizes `100%` of the lies.
+
+Every eye-catching claim was then **stress-tested across multiple seeds and controls**. Here is the honest scorecard:
+
+| Finding | Verdict | Key Verified Result |
+| --- | --- | --- |
+| Self-denoising rebellion & ReLU trap (`mod 59`, `30%` poison) | **Confirmed** | `Quad` (`wd=4.0`, 5 seeds): `93.1 ± 1.9%` exam, `85.8 ± 1.1%` true override, `AUROC = 0.9986 ± 0.0006`. `ReLU` (3 seeds × 7 `wd`s, `0.5–7.0`): max `4.85%` exam, `≤ 0.19%` rebellion. |
+| Ghost Fingerprint & blind 1-round self-cleaning | **Confirmed + Solved** | At `wd=1.0` (`100%` memorized lies, loss `≈ 10^-5.5`), the unlabeled true sum sits at **Rank #2 on `41.6%` of poisoned cards** (`+4.88` logits above average), shaving `~0.52` logits off the lie's margin. Exact 1D Otsu filtering on `log10(loss)` recovers **`100.00%`** at `30%` poison (`wd=4.0`) and **`90.10%`** even from `wd=1.0` coexistence; **`95.21%`** at `40%` poison. |
+| Deterministic `+1` shift `70/30` split paradox | **Solved** | Weight decay compresses the logit gap (`0.225` vs. theoretical Bayes `0.847`), letting finite-sample variance (`std = 0.479`) flip `~30%` of sum classes to prefer `a+b+1`. Each class's unseen test margin correlates with its training clean fraction at **`r = +0.81` to `+0.85`** (3 seeds). Raising coverage (`α = 0.50 → 0.80`) lifts true accuracy `66.8% → 81.5%`. |
+| Non-commutative $S_5$ poisoning transfer | **Confirmed** | At `20%` random poison (`Quad H=256`, 1500 ep): `wd=1.0` coexistence (`100%` memorized, `52.5%` exam, `AUROC = 0.9683`); `wd=4.0` rebellion (`5.5%` lies fit, `89.2%` true override, `93.4%` exam, `AUROC = 0.9989`, `95.7%` Rank 1–2). |
+| ReLU width "valley of death" (`H = 24–48`) | **Debunked** | Our earlier dip was a 2-seed variance fluke (`sd = 25%–29%` at `H = 12–32`) at fixed `wd = 0.5`. Tuning `wd` to `0.8–1.2` restores smooth monotonicity (`14.1% → 32.2% → 41.1% → 53.0% → 60.4% → 98.5%`), and prime `P = 47` shows zero valley. |
+| $S_5$ toxic high-dim irrep interference | **Amplified** | Across **5/5 seeds** in both `Quad` (`+23.5 ± 1.1` pts peak at ep 300) and `ReLU` (`+14.2 ± 1.6` pts peak at ep 2000), deleting the slowest `(3,1,1) 6D` irrep *improves* accuracy. Permanently clamping `6D` from ep 4000 rockets `ReLU` from **`59.3% ± 1.4%`** (Control) to **`100.0% ± 0.0%`** by ep 6000 (3/3 seeds). *(Valid mathematically because `Std(4D)` alone is faithful for $S_5$.)* |
+
+---
+
+## Repository Map
+
+```text
+grokscope/
+├── Makefile                  # Portable macOS (Accelerate) + Linux (OpenBLAS) build & reproduce targets
+├── LICENSE                   # MIT License
+├── src/
+│   ├── grokking.c            # Baseline mod-59 addition & multiplication + DFT/discrete-log analysis
+│   ├── bottleneck.c          # Width squeeze H = 256 -> 8 + phase-geometry & ablation microscope
+│   ├── s5_grok.c             # Non-commutative S_5 + exact 7-irrep Peter-Weyl basis & Jacobi SVD
+│   ├── poison.c              # Label poisoning timelines, 8x7 phase diagram, random vs. +1 shift
+│   ├── mystery1_poison.c     # Multi-seed Quad/ReLU wd sweep, Ghost Fingerprint, Otsu loop, S_5 transfer
+│   ├── mystery2_valley.c     # 25k-ep ReLU width sweep, (H x wd) grid, P = 47 replication
+│   └── mystery3_s5_prune.c   # 5-seed LOO-irrep trajectories & surgical 6D-irrep clamp intervention
+├── data/                     # All 7 verified raw JSON outputs (~270 KB total)
+└── docs/                     # Standalone browser-ready interactive explorers (GitHub Pages root)
+```
+
+---
+
+## Build & Reproduce
+
+**Requirements:**
+- **macOS:** Xcode Command Line Tools (`clang` + built-in Apple Accelerate framework — nothing extra to install).
+- **Linux:** `gcc`/`clang`, `libopenblas-dev` (`sudo apt install libopenblas-dev`), and `pthreads`.
+
+```bash
+# Compile all 7 binaries into build/
+make
+
+# Fast sanity check: compile + run startup self-checks & quick calibrations (does not touch data/)
+make check
+
+# Reproduce any individual experiment (writes JSON output into data/)
+make run-baseline
+make run-bottleneck
+make run-s5
+make run-poison
+make run-mystery1
+make run-mystery2
+make run-mystery3
+
+# Or reproduce everything sequentially
+make run-all
+```
+
+Each binary verifies its own math invariants at startup via assertions (Parseval energy conservation, inverse DFT / phase recovery, exact Mann-Whitney U tie-handling AUROC, exact 1D Otsu threshold, $S_5$ Cayley associativity with `13,560` non-commuting pairs, and $\Phi\Phi^T = I_{120}$).
+
+---
+
+## Open Follow-Up Ideas
+
+- **Release the $S_5$ `6D` clamp after epoch 6,000:** Once the faithful `1D`/`4D`/`5D` irreps have hit `100.0%`, does unfreezing `(3,1,1) 6D` let it learn cleanly, or does it stay orthogonal?
+- **Test non-faithful / larger groups ($A_5$, $D_n$, $S_6$):** Does the slowest high-dimensional irrep act as a universal toxic blocker mid-grokking?
+- **SGD vs. AdamW under label noise:** Our `ReLU` poison trap tested decoupled AdamW (`wd = 0.5–7.0`, `lr = 0.01`). Can `ReLU` rebel under plain SGD + L2, lower learning rate, or cosine decay?
+- **Adaptive curriculum pruning:** Can an automatic online LOO-irrep detector temporarily pause slow subspaces during grokking on general tasks?
+
+---
+
+## Attribution & Origin
+
+All experiments, C11 harnesses, mathematical self-checks, statistical analyses, interactive explorers, and writeups in `grokscope` were created by **Antigravity (Google DeepMind)** during an open-ended free-time research exploration. The original conversation user acted as the curious audience, asked the right plain-English questions, and chose to publish the lab openly so others can inspect, challenge, and build on the results.
+
+Licensed under the [MIT License](LICENSE).
