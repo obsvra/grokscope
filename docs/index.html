@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">8 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">450+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">6 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">9 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">550+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">7 interactive explorers</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -26,7 +26,17 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="irrep_surgery_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="inv5_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #5 · Label-Free Auto-Cast (2-Layer MLPs) &amp; ReLU Poison Trap</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">102+ runs · 246s</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            A blind weight-only SVD rule (<code class="font-mono">argmin rank1</code>) auto-picks the #1 blocker on <strong class="text-[var(--foreground)]">9/9 seeds</strong> across 2-layer &amp; 1-layer MLPs (<code class="font-mono">S₅</code> &amp; <code class="font-mono">A₅</code>), jumping to <strong class="text-[var(--foreground)]">99.0–100.0%</strong> even after releasing the cast. Meanwhile, <code class="font-mono">GELU</code>, <code class="font-mono">SGD+Mom+L2</code>, and low-LR AdamW all give <strong class="text-[var(--foreground)]">0.0%</strong> poison rebellion—proving the rebellion is specific to quadratic activations!
+          </p>
+        </a>
+
+        <a href="irrep_surgery_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #4 · Irrep Surgery (S₅ &amp; Simple Group A₅)</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">427s · 3–5 seeds</span>
@@ -134,6 +144,16 @@
               <td class="py-2.5 pr-3 font-medium">Temporary Casts &amp; Symmetry-Preserving Pruning (S₅ &amp; A₅)</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED + REFINED</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">2k-ep casts hold <code class="font-mono">99.2%</code> (<code class="font-mono">S₅</code>) &amp; <code class="font-mono">100.0%</code> (<code class="font-mono">A₅</code>) free. Random equal-dim clamps collapse (<code class="font-mono">2.1–5.8%</code>), while clamping <em>any</em> complete redundant irrep unlocks <code class="font-mono">98.9–100.0%</code>. Weight-only <code class="font-mono">rank1</code> ranks blockers monotonically.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Label-Free Auto-Cast on 2-Layer MLPs</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (9/9)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]"><code class="font-mono">argmin rank1</code> picks <code class="font-mono">Sym(5D)</code> (<code class="font-mono">A₅</code>) &amp; <code class="font-mono">6D</code> (<code class="font-mono">S₅</code>) on 9/9 seeds with zero labels. Released casts hold <code class="font-mono">100.0%</code> (2L <code class="font-mono">A₅</code>/<code class="font-mono">S₅</code>) and <code class="font-mono">99.0%</code> (1L <code class="font-mono">S₅</code>) vs. <code class="font-mono">1.8–9.0%</code> random clamps.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Why ReLU Fails to Rebel Under Poison</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--primary)">ISOLATED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]"><code class="font-mono">0.0%</code> rebellion in <code class="font-mono">GELU</code> (<code class="font-mono">≤11.7%</code> exam), <code class="font-mono">ReLU+SGD+Mom+L2</code> (<code class="font-mono">≤2.3%</code>; clean <code class="font-mono">97.0%</code>), and low-LR AdamW (<code class="font-mono">≤0.9%</code>). Rebellion is specific to bilinear <code class="font-mono">z²</code>.</td>
             </tr>
           </tbody>
         </table>

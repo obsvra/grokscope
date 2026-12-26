@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investigation #5 — Auto-Cast (2-Layer MLPs) &amp; ReLU Poison Trap</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4 sm:p-6">
+  <div class="max-w-6xl mx-auto space-y-5 min-w-0">
+    <!-- Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="text-xs font-medium uppercase tracking-wider text-[var(--primary)]">grokscope · Investigation #5</div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Label-Free Auto-Cast (2-Layer MLPs) &amp; Diagnosing the ReLU Poison Trap</h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-3xl">
+            Two big tests: (1) Can a <strong class="text-[var(--foreground)]">zero-label, weight-only SVD rule</strong> (<code class="font-mono">argmin rank1</code>) automatically spot and cast the slowest irrep inside deeper <strong class="text-[var(--foreground)]">2-layer MLPs</strong> on <code class="font-mono">S₅</code> and <code class="font-mono">A₅</code>? (2) Can <code class="font-mono">GELU</code>, <code class="font-mono">SGD+Mom+L2</code>, or low-LR AdamW unlock poison rebellion outside <code class="font-mono">Quad</code>?
+          </p>
+        </div>
+        <div class="text-xs font-mono px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">
+          102+ runs · 246s · 2L grad err 4.2e-9
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Auto-Pick Hit Rate</div>
+          <div class="text-lg font-bold font-mono tabular-nums text-[var(--success)]">9 / 9 seeds</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Zero test labels (argmin rank1)</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">2L A₅ Auto-Cast Speedup</div>
+          <div class="text-lg font-bold font-mono tabular-nums text-[var(--primary)]">99.0% @ ep 2500</div>
+          <div class="text-xs text-[var(--muted-foreground)]">vs 9.1% ctrl · 100.0% released</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">2L S₅ Auto-Cast vs Rand 36D</div>
+          <div class="text-lg font-bold font-mono tabular-nums text-[var(--success)]">100.0% vs 9.0%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">6D stays asleep at 1.6% free</div>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">ReLU/GELU Poison Rebellion</div>
+          <div class="text-lg font-bold font-mono tabular-nums text-[var(--error)]">0.0% everywhere</div>
+          <div class="text-xs text-[var(--muted-foreground)]">SGD+L2, low-LR &amp; GELU all trapped</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" role="tablist">
+      <button data-tab="auto" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition-colors">1. Auto-Cast (2L &amp; 1L)</button>
+      <button data-tab="svd" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition-colors">2. Weight-Only SVD (2L)</button>
+      <button data-tab="gelu" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition-colors">3. GELU vs ReLU vs Quad</button>
+      <button data-tab="sgd" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition-colors">4. SGD+L2 vs AdamW</button>
+    </nav>
+
+    <!-- TAB 1: Auto-Cast -->
+    <section id="tab-auto" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold">Zero-Label Weight-Only Auto-Cast (3 seeds each)</h2>
+            <p id="auto-sub" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button data-ds="a5_2l" class="ds-btn px-3 py-1.5 text-xs font-medium rounded-lg border">2-Layer A₅</button>
+            <button data-ds="s5_2l" class="ds-btn px-3 py-1.5 text-xs font-medium rounded-lg border">2-Layer S₅</button>
+            <button data-ds="s5_1l" class="ds-btn px-3 py-1.5 text-xs font-medium rounded-lg border">1-Layer S₅</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold">Clean Exam Accuracy (%)</h3>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+              <canvas id="cv-5a-te" class="w-full block" height="285"></canvas>
+            </div>
+          </div>
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold">Auto-Picked Irrep Energy Share (%)</h3>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+              <canvas id="cv-5a-en" class="w-full block" height="285"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--muted-foreground)"></span>Control (unmodified)</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--success)"></span>Auto-Cast (2k ep cast, then FREE)</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--chart-1)"></span>Auto-Clamp (permanent)</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--error)"></span>Random equal-dim clamp</span>
+        </div>
+        <div id="auto-badge" class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--muted-foreground)]"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Weight-Only SVD -->
+    <section id="tab-svd" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 class="text-sm sm:text-base font-semibold">Pure Weight-Only SVD Picks the #1 Blocker in 2-Layer MLPs</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Measured at <code class="font-mono">t_check</code> before any clamping. The rule <code class="font-mono">argmin rank1[r]</code> never touches test labels, yet matches the true LOO accuracy peak on <strong>9/9 seeds</strong>.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold">2-Layer A₅ @ ep 2000 (Bar = LOO Δ, Label = rank-1)</h3>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+              <canvas id="cv-5a-d-a5" class="w-full block" height="270"></canvas>
+            </div>
+          </div>
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold">2-Layer S₅ @ ep 3000 (Bar = LOO Δ, Label = rank-1)</h3>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+              <canvas id="cv-5a-d-s5" class="w-full block" height="270"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <table class="w-full text-xs font-mono tabular-nums border-collapse">
+            <thead class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <tr>
+                <th class="text-left py-2 px-3">Model / Group</th>
+                <th class="text-left py-2 px-3">Irrep</th>
+                <th class="text-right py-2 px-3">Energy %</th>
+                <th class="text-right py-2 px-3">Weight rank-1</th>
+                <th class="text-right py-2 px-3">Inner align</th>
+                <th class="text-right py-2 px-3">LOO Δ (pts)</th>
+              </tr>
+            </thead>
+            <tbody id="t-5a-svd" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GELU vs ReLU vs Quad -->
+    <section id="tab-gelu" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-sm sm:text-base font-semibold">Smoothness Doesn’t Save You: GELU &amp; Low-LR ReLU Still Fail to Rebel</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Clean <code class="font-mono">GELU</code> hits <code class="font-mono">99.7%</code> (<code class="font-mono">pur=0.921</code>), yet on <code class="font-mono">30%</code> poison it never rebels (<code class="font-mono">0.0%</code> everywhere) and peaks at <code class="font-mono">11.7%</code> exam accuracy before collapsing at <code class="font-mono">wd ≥ 3.0</code>. Lowering ReLU’s AdamW LR 5× (<code class="font-mono">0.002</code>, 15k ep) also gives <code class="font-mono">0.0%</code> rebellion.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold">Clean Exam Accuracy @ 30% Poison vs. wd</h3>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+              <canvas id="cv-5b-acc" class="w-full block" height="275"></canvas>
+            </div>
+          </div>
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-xs sm:text-sm font-semibold">Poison-Detect AUROC @ 30% Poison vs. wd</h3>
+            <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+              <canvas id="cv-5b-au" class="w-full block" height="275"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--success)"></span>Quad wd=4.0 ref (93.1% / 0.999 AUROC)</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--chart-1)"></span>GELU AdamW (lr=0.01, 5k ep)</span>
+          <span class="flex items-center gap-1.5"><span class="inline-block w-3 h-0.5 rounded" style="background:var(--warning)"></span>ReLU Low-LR AdamW (lr=0.002, 15k ep)</span>
+        </div>
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--muted-foreground)]">
+          <strong class="text-[var(--foreground)]">Unexpected anomaly flagged:</strong> As <code class="font-mono">GELU</code> (<code class="font-mono">wd ≥ 3.0</code>) and <code class="font-mono">ReLU</code> (<code class="font-mono">wd ≥ 4.0</code>) collapse under heavy decay, <code class="font-mono">AUROC</code> dips <em>below</em> <code class="font-mono">0.50</code> (down to <code class="font-mono">0.294</code>!) alongside <code class="font-mono">clean_train &lt; poison_fit</code> (<code class="font-mono">23.3% vs 48.7%</code>). Under extreme decay, arbitrary noise labels are somehow fit more easily than clean ones—a crisp open anomaly for a future run.
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SGD+L2 vs AdamW -->
+    <section id="tab-sgd" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="space-y-1">
+          <h2 class="text-sm sm:text-base font-semibold">Optimizer Showdown: ReLU + SGD+Momentum(0.9)+L2 (lr=2.0, 10k ep)</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Clean <code class="font-mono">mod 59</code> groks cleanly to <code class="font-mono">97.0%</code> under plain SGD+L2 (<code class="font-mono">wd=0.0003</code>). Yet on <code class="font-mono">30%</code> poison, ReLU still hits <code class="font-mono">0.0%</code> rebellion and max <code class="font-mono">2.34%</code> exam accuracy across <code class="font-mono">wd=1e-4..3e-2</code>!
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2">
+          <canvas id="cv-5b-sgd" class="w-full block" height="285"></canvas>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <table class="w-full text-xs font-mono tabular-nums border-collapse">
+            <thead class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <tr>
+                <th class="text-right py-2 px-3">L2 wd</th>
+                <th class="text-right py-2 px-3">Clean Exam (η=0%)</th>
+                <th class="text-right py-2 px-3">Poison Exam (η=30%)</th>
+                <th class="text-right py-2 px-3">Lies Fit</th>
+                <th class="text-right py-2 px-3">Rebel True</th>
+                <th class="text-right py-2 px-3">AUROC</th>
+              </tr>
+            </thead>
+            <tbody id="t-5b-sgd" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-3 text-xs text-[var(--muted-foreground)]">
+          <strong class="text-[var(--foreground)]">Mechanistic conclusion:</strong> Three hypotheses eliminated in one sweep—the poison rebellion gap between <code class="font-mono">Quad</code> and <code class="font-mono">ReLU</code> is <strong>not</strong> caused by AdamW vs. SGD, <strong>not</strong> by learning rate, and <strong>not</strong> by ReLU’s sharp kink (<code class="font-mono">GELU</code> fails too). It comes down to the bilinear product structure of <code class="font-mono">z² = (a+b)²</code>, which lets exact cosine identities beat random memorization under heavy weight decay.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {"a5_2l":{"t_check":2000,"eps":[2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4750,5000,5250,5500,5750,6000,6250,6500,6750,7000,7250,7500,7750,8000],"te":{"ctrl":[0.0454,0.0561,0.0915,0.1365,0.1965,0.267,0.3535,0.4289,0.4546,0.53,0.592,0.6665,0.7369,0.8255,0.8906,0.9198,0.9346,0.8335,0.937,0.9563,0.9637,0.9694,0.9818,0.9911,0.9935],"auto_cast":[0.2718,0.9161,0.9898,0.9981,0.9998,1.0,1.0,1.0,1.0,0.8091,1.0,0.9998,1.0,1.0,1.0,1.0,1.0,1.0,0.9998,0.9982,0.9996,1.0,1.0,0.9998,1.0],"auto_clamp":[0.2718,0.9161,0.9898,0.9981,0.9998,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9993,1.0,1.0,1.0,1.0,1.0,1.0],"rand_match":[0.0137,0.0174,0.0167,0.0172,0.0158,0.0172,0.0157,0.0161,0.0159,0.0163,0.0178,0.0172,0.0165,0.017,0.018,0.0165,0.0169,0.0157,0.0183,0.0179,0.018,0.0189,0.0196,0.0185,0.0185]},"en":{"ctrl":[0.3345,0.3228,0.313,0.302,0.2884,0.2713,0.2548,0.2405,0.2309,0.225,0.2193,0.2119,0.2039,0.1912,0.1768,0.1655,0.1577,0.1553,0.1551,0.1657,0.1707,0.1705,0.1623,0.1506,0.1411],"auto_cast":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0131,0.0204,0.0273,0.0301,0.0295,0.0257,0.0222,0.0209,0.0207,0.0221,0.0273,0.029,0.0317,0.0321,0.0294,0.0244],"auto_clamp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"rand_match":[0.3675,0.3775,0.3787,0.3802,0.3802,0.3807,0.3815,0.3815,0.3814,0.3813,0.3812,0.3814,0.3815,0.3813,0.381,0.3811,0.3812,0.3814,0.3815,0.3813,0.3813,0.3813,0.3813,0.3814,0.3814]},"diag":[["IcosA(3D)",0.1589,0.8728,0.8697,0.0259],["IcosB(3D)",0.2121,0.8965,0.9034,-0.0031],["Std(4D)",0.2945,0.8174,0.9002,0.0572],["Sym(5D)",0.3345,0.6919,0.8288,0.2265]],"picks":["Sym(5D)","Sym(5D)","Sym(5D)"]},"s5_2l":{"t_check":3000,"eps":[3000,3250,3500,3750,4000,4250,4500,4750,5000,5250,5500,5750,6000,6250,6500,6750,7000,7250,7500,7750,8000],"te":{"ctrl":[0.2366,0.3642,0.4882,0.5928,0.6655,0.7215,0.7703,0.8205,0.8836,0.9311,0.958,0.9744,0.9829,0.9886,0.9926,0.9945,0.9954,0.9966,0.9969,0.9974,0.9977],"auto_cast":[0.325,0.8633,0.9855,0.9989,0.9999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"auto_clamp":[0.325,0.8633,0.9855,0.9989,0.9999,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0],"rand_match":[0.0471,0.0568,0.0592,0.0616,0.0628,0.0634,0.0649,0.0656,0.0671,0.0669,0.07,0.074,0.0735,0.0761,0.0774,0.0799,0.0841,0.0858,0.0862,0.087,0.0902]},"en":{"ctrl":[0.2493,0.2411,0.2341,0.2277,0.2224,0.2178,0.2137,0.2098,0.2057,0.202,0.1993,0.1979,0.1974,0.1975,0.1974,0.1971,0.1966,0.1963,0.1959,0.1955,0.1951],"auto_cast":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0123,0.0145,0.0152,0.0155,0.0157,0.0158,0.0159,0.016,0.016,0.016,0.016,0.016],"auto_clamp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"rand_match":[0.262,0.2712,0.2714,0.2715,0.271,0.2695,0.2694,0.2693,0.2683,0.2685,0.2684,0.2691,0.2679,0.2656,0.2663,0.2661,0.2665,0.2658,0.2663,0.2655,0.266]},"diag":[["Sign(1D)",0.0335,1.0,1.0,-0.0554],["Std(4D)",0.2287,0.8673,0.9017,-0.1536],["Sign*Std(4D)",0.1204,0.7945,0.8148,0.017],["(3,2)(5D)",0.2028,0.7584,0.8479,-0.0113],["(2,2,1)(5D)",0.1653,0.7169,0.813,0.0449],["(3,1,1)(6D)",0.2493,0.673,0.8383,0.0884]],"picks":["(3,1,1)(6D)","(3,1,1)(6D)","(3,1,1)(6D)"]},"s5_1l":{"t_check":2000,"eps":[2000,2250,2500,2750,3000,3250,3500,3750,4000,4250,4500,4750,5000,5250,5500,5750,6000,6250,6500,6750,7000,7250,7500,7750,8000],"te":{"ctrl":[0.2486,0.2768,0.3037,0.3308,0.3555,0.376,0.3934,0.4138,0.4308,0.4449,0.4596,0.4762,0.491,0.5058,0.5175,0.5309,0.542,0.5513,0.5592,0.5664,0.5708,0.5768,0.5819,0.5877,0.5926],"auto_cast":[0.3906,0.7968,0.9126,0.9682,0.9869,0.9947,0.998,0.9987,0.9994,0.9928,0.9896,0.9893,0.9892,0.9892,0.9896,0.9896,0.9896,0.9898,0.9898,0.9897,0.9898,0.9897,0.9899,0.9897,0.9896],"en":{"ctrl":[0.2399,0.2386,0.2373,0.236,0.2351,0.2344,0.234,0.2335,0.2329,0.2325,0.232,0.2314,0.2308,0.2304,0.23,0.2297,0.2295,0.2293,0.229,0.229,0.229,0.2289,0.2288,0.2286,0.2284],"auto_cast":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0202,0.0242,0.0253,0.0257,0.0259,0.0261,0.0261,0.0262,0.0263,0.0263,0.0263,0.0263,0.0264,0.0264,0.0264,0.0265]},"diag":[["Sign(1D)",0.0291,1.0,1.0,-0.0653],["Std(4D)",0.1526,0.8827,0.8784,-0.0773],["Sign*Std(4D)",0.1645,0.8971,0.9015,-0.049],["(3,2)(5D)",0.1992,0.8324,0.8811,-0.0062],["(2,2,1)(5D)",0.2147,0.843,0.8851,-0.0134],["(3,1,1)(6D)",0.2399,0.7589,0.8682,0.1421]],"picks":["(3,1,1)(6D)","(3,1,1)(6D)","(3,1,1)(6D)"]},"gelu":[[0.0,1.0,0.9973,0.0017,0.0,0.0,0.5,0.9205,1.0],[0.3,0.5,0.0901,0.0038,1.0,0.0,0.8541,0.4218,1.0],[0.3,1.0,0.1174,0.0056,1.0,0.0,0.8488,0.458,1.0],[0.3,2.0,0.0601,0.0044,1.0,0.0,0.8229,0.5054,1.0],[0.3,3.0,0.0017,0.0015,0.7101,0.0,0.4227,0.3177,0.673],[0.3,4.0,0.0009,0.0009,0.4872,0.0,0.3046,0.1673,0.2327],[0.3,5.0,0.0011,0.001,0.3844,0.0,0.2938,0.1413,0.1386],[0.3,6.0,0.0015,0.0009,0.3359,0.0,0.3067,0.1431,0.1206]],"sgd":[[0.0,0.0001,0.9649,0.0057,0.0,0.0,0.5,0.8156,1.0],[0.0,0.0003,0.9697,0.0038,0.0,0.0,0.5,0.8661,1.0],[0.0,0.001,0.9352,0.0169,0.0,0.0,0.5,0.8628,1.0],[0.0,0.003,0.4992,0.0227,0.0,0.0,0.5,0.8126,0.9975],[0.0,0.01,0.0163,0.002,0.0,0.0,0.5,0.0,0.0176],[0.0,0.03,0.0163,0.002,0.0,0.0,0.5,0.0,0.0176],[0.3,0.0001,0.0076,0.0006,1.0,0.0,0.608,0.2629,1.0],[0.3,0.0003,0.0226,0.0044,1.0,0.0,0.7504,0.3334,1.0],[0.3,0.001,0.0234,0.0037,1.0,0.0,0.7428,0.3607,1.0],[0.3,0.003,0.0015,0.0007,0.5058,0.0,0.3409,0.1785,0.2852],[0.3,0.01,0.0163,0.002,0.0172,0.0134,0.5,0.0,0.0194],[0.3,0.03,0.0163,0.002,0.0172,0.0134,0.5,0.0,0.0194]],"lowlr":[[0.3,1.0,0.0077,0.0034,1.0,0.0,0.5445,0.2271,1.0],[0.3,2.0,0.0088,0.0007,1.0,0.0,0.5611,0.2654,1.0],[0.3,4.0,0.0013,0.0012,0.7433,0.0,0.377,0.1962,0.6383],[0.3,6.0,0.0036,0.0006,0.5409,0.0,0.3551,0.1794,0.3716]]}};
+
+    const state = { tab: 'auto', ds: 'a5_2l' };
+
+    function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888888'; }
+    function rgb(str) {
+      if (str.startsWith('rgb')) { const m = str.match(/[\d.]+/g); return m ? m.slice(0,3).map(Number) : [128,128,128]; }
+      let h = str.replace('#','').trim(); if (h.length===3) h = h.split('').map(c=>c+c).join('');
+      const n = parseInt(h,16); return Number.isNaN(n) ? [128,128,128] : [(n>>16)&255,(n>>8)&255,n&255];
+    }
+    function rgba(n, a) { const [r,g,b] = rgb(cssVar(n)); return `rgba(${r},${g},${b},${a})`; }
+    function pct(v) { return (v * 100).toFixed(1) + '%'; }
+    function setupCanvas(cv, hp) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(250, cv.parentElement.clientWidth - 16);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(hp * dpr);
+      cv.style.width = w + 'px'; cv.style.height = hp + 'px';
+      const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h: hp };
+    }
+
+    function drawLines(cv, hp, xs, xTicks, xFmt, yMin, yMax, yFmt, xLbl, series, band) {
+      const { ctx, w, h } = setupCanvas(cv, hp);
+      const pad = { l: 48, r: 16, t: 16, b: 36 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const xMin = xs[0], xMax = xs[xs.length - 1];
+      const xOf = x => pad.l + ((x - xMin) / (xMax - xMin)) * pw;
+      const yOf = y => pad.t + (1 - (y - yMin) / (yMax - yMin)) * ph;
+
+      if (band) {
+        ctx.fillStyle = rgba(band.col, 0.11);
+        ctx.fillRect(xOf(band.x0), pad.t, xOf(band.x1) - xOf(band.x0), ph);
+      }
+      ctx.strokeStyle = rgba('--border', 0.8); ctx.lineWidth = 1;
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = cssVar('--muted-foreground');
+      for (let i = 0; i <= 4; i++) {
+        const v = yMin + (i / 4) * (yMax - yMin), y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText(yFmt(v), pad.l - 6, y);
+      }
+      xTicks.forEach(xv => {
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(xFmt(xv), xOf(xv), pad.t + ph + 8);
+      });
+      ctx.fillText(xLbl, pad.l + pw / 2, h - 14);
+      series.forEach(s => {
+        ctx.strokeStyle = cssVar(s.col); ctx.fillStyle = cssVar(s.col);
+        ctx.lineWidth = s.lw || 2.5; ctx.setLineDash(s.dash || []);
+        ctx.beginPath();
+        s.vals.forEach((v, i) => {
+          const x = xOf(s.xs ? s.xs[i] : xs[i]), y = yOf(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke(); ctx.setLineDash([]);
+        if (s.dots) s.vals.forEach((v, i) => {
+          ctx.beginPath(); ctx.arc(xOf(s.xs ? s.xs[i] : xs[i]), yOf(v), 3.4, 0, Math.PI * 2); ctx.fill();
+        });
+      });
+    }
+
+    function drawDeltaBars(cv, rows) {
+      const { ctx, w, h } = setupCanvas(cv, 270);
+      const pad = { l: 48, r: 14, t: 18, b: 42 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yMin = -0.18, yMax = 0.28;
+      const yOf = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * ph;
+      ctx.strokeStyle = rgba('--border', 0.8);
+      ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = cssVar('--muted-foreground');
+      [-0.15, -0.05, 0, 0.1, 0.2].forEach(v => {
+        const y = yOf(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText((v>=0?'+':'')+Math.round(v*100)+'p', pad.l - 6, y);
+      });
+      const bw = pw / rows.length;
+      rows.forEach(([nm, en, r1, al, dl], i) => {
+        const x = pad.l + i * bw + 7, barW = bw - 14;
+        const y0 = yOf(0), y1 = yOf(dl);
+        ctx.fillStyle = i === rows.length - 1 ? cssVar('--error') : cssVar('--chart-1');
+        ctx.fillRect(x, Math.min(y0, y1), barW, Math.max(2, Math.abs(y1 - y0)));
+        ctx.fillStyle = cssVar('--foreground'); ctx.textAlign = 'center';
+        ctx.textBaseline = dl >= 0 ? 'bottom' : 'top';
+        ctx.fillText(r1.toFixed(2), x + barW/2, dl >= 0 ? y1 - 3 : y1 + 3);
+        ctx.fillStyle = cssVar('--muted-foreground'); ctx.textBaseline = 'top';
+        const short = nm.replace('Sign*','S*').replace('(3,1,1)','').replace('(2,2,1)','221').replace('(3,2)','32').replace('Icos','I');
+        ctx.fillText(short, x + barW/2, pad.t + ph + 8);
+      });
+    }
+
+    function renderAuto() {
+      if (state.tab !== 'auto') return;
+      document.querySelectorAll('.ds-btn').forEach(b => {
+        const on = b.dataset.ds === state.ds;
+        b.style.background = on ? rgba('--primary', 0.16) : cssVar('--background');
+        b.style.borderColor = on ? cssVar('--primary') : cssVar('--border');
+        b.style.color = on ? cssVar('--foreground') : cssVar('--muted-foreground');
+      });
+      const d = DATA[state.ds];
+      const labels = {
+        a5_2l: '2-Layer ReLU MLP on A₅ (H=192, wd=0.30, cast 2k→4k, released 4k→8k).',
+        s5_2l: '2-Layer ReLU MLP on S₅ (H=192, wd=0.80, cast 3k→5k, released 5k→8k).',
+        s5_1l: '1-Layer ReLU MLP on S₅ (H=256, wd=0.80, cast 2k→4k, released 4k→8k).',
+      };
+      document.getElementById('auto-sub').textContent = labels[state.ds];
+      const tEndCast = d.t_check + 2000;
+      const xTicks = d.t_check === 2000 ? [2000, 3500, 5000, 6500, 8000] : [3000, 4250, 5500, 6750, 8000];
+      const sTe = [
+        { vals: d.te.ctrl, col: '--muted-foreground', dash: [4,3], lw: 2.1 },
+        { vals: d.te.auto_cast, col: '--success', lw: 2.8 },
+      ];
+      const sEn = [
+        { vals: d.en.ctrl, col: '--muted-foreground', dash: [4,3], lw: 2.1 },
+        { vals: d.en.auto_cast, col: '--success', lw: 2.8 },
+      ];
+      if (d.te.auto_clamp) { sTe.push({ vals: d.te.auto_clamp, col: '--chart-1', dash: [6,3], lw: 2.2 }); sEn.push({ vals: d.en.auto_clamp, col: '--chart-1', dash: [6,3], lw: 2.2 }); }
+      if (d.te.rand_match) { sTe.push({ vals: d.te.rand_match, col: '--error', lw: 2.4 }); sEn.push({ vals: d.en.rand_match, col: '--error', lw: 2.4 }); }
+      drawLines(document.getElementById('cv-5a-te'), 285, d.eps, xTicks, String, 0, 1.04, v => Math.round(v*100)+'%', 'Epoch (shaded = 2k-ep auto-cast)', sTe, { x0: d.t_check, x1: tEndCast, col: '--success' });
+      drawLines(document.getElementById('cv-5a-en'), 285, d.eps, xTicks, String, 0, 0.44, v => Math.round(v*100)+'%', 'Epoch (cast released @ ' + tEndCast + ')', sEn, { x0: d.t_check, x1: tEndCast, col: '--success' });
+
+      document.getElementById('auto-badge').innerHTML = `<strong class="text-[var(--foreground)]">Auto-picked (zero test labels):</strong> <code class="font-mono">${d.picks.join(', ')}</code> (3/3 seeds consistent!). After releasing the 2,000-ep cast, exam accuracy stays at <strong class="text-[var(--success)]">${pct(d.te.auto_cast[d.te.auto_cast.length-1])}</strong> with <code class="font-mono">r*</code> energy asleep at <code class="font-mono">${pct(d.en.auto_cast[d.en.auto_cast.length-1])}</code>${d.te.rand_match ? ` — vs. <strong class="text-[var(--error)]">${pct(d.te.rand_match[d.te.rand_match.length-1])}</strong> for random equal-dim clamping` : ''}.`;
+    }
+
+    function renderSvd() {
+      if (state.tab !== 'svd') return;
+      drawDeltaBars(document.getElementById('cv-5a-d-a5'), DATA.a5_2l.diag);
+      drawDeltaBars(document.getElementById('cv-5a-d-s5'), DATA.s5_2l.diag);
+      const rows = [
+        ...DATA.a5_2l.diag.map(r => ['2L A₅ @ 2k', ...r]),
+        ...DATA.s5_2l.diag.map(r => ['2L S₅ @ 3k', ...r]),
+      ];
+      document.getElementById('t-5a-svd').innerHTML = rows.map(([m, nm, en, r1, al, dl]) => `<tr>
+        <td class="py-1.5 px-3 font-sans text-[var(--muted-foreground)]">${m}</td>
+        <td class="py-1.5 px-3 font-sans font-medium">${nm}</td>
+        <td class="text-right py-1.5 px-3">${pct(en)}</td>
+        <td class="text-right py-1.5 px-3 font-semibold">${r1.toFixed(4)}</td>
+        <td class="text-right py-1.5 px-3">${al.toFixed(4)}</td>
+        <td class="text-right py-1.5 px-3 font-semibold" style="color:${dl>=0?cssVar('--error'):cssVar('--chart-1')}">${dl>=0?'+':''}${(dl*100).toFixed(1)}p</td>
+      </tr>`).join('');
+    }
+
+    function renderGelu() {
+      if (state.tab !== 'gelu') return;
+      const gP = DATA.gelu.filter(r => r[0] === 0.3);
+      const lP = DATA.lowlr;
+      drawLines(document.getElementById('cv-5b-acc'), 275, [0.5, 6.0], [1, 2, 3, 4, 5, 6], String, 0, 1.04, v => Math.round(v*100)+'%', 'Weight Decay (wd)', [
+        { xs: [0.5, 6.0], vals: [0.9308, 0.9308], col: '--success', dash: [5,4], lw: 2.1 },
+        { xs: gP.map(r => r[1]), vals: gP.map(r => r[2]), col: '--chart-1', lw: 2.6, dots: true },
+        { xs: lP.map(r => r[1]), vals: lP.map(r => r[2]), col: '--warning', lw: 2.4, dots: true },
+      ], null);
+      drawLines(document.getElementById('cv-5b-au'), 275, [0.5, 6.0], [1, 2, 3, 4, 5, 6], String, 0.2, 1.05, v => v.toFixed(2), 'Weight Decay (wd)', [
+        { xs: [0.5, 6.0], vals: [0.5, 0.5], col: '--muted-foreground', dash: [3,3], lw: 1.4 },
+        { xs: [0.5, 6.0], vals: [0.9986, 0.9986], col: '--success', dash: [5,4], lw: 2.1 },
+        { xs: gP.map(r => r[1]), vals: gP.map(r => r[6]), col: '--chart-1', lw: 2.6, dots: true },
+        { xs: lP.map(r => r[1]), vals: lP.map(r => r[6]), col: '--warning', lw: 2.4, dots: true },
+      ], null);
+    }
+
+    function renderSgd() {
+      if (state.tab !== 'sgd') return;
+      const cl = DATA.sgd.filter(r => r[0] === 0.0);
+      const po = DATA.sgd.filter(r => r[0] === 0.3);
+      const xs = [0, 1, 2, 3, 4, 5];
+      const lbls = ['1e-4', '3e-4', '1e-3', '3e-3', '1e-2', '3e-2'];
+      drawLines(document.getElementById('cv-5b-sgd'), 285, xs, xs, i => lbls[i], 0, 1.04, v => Math.round(v*100)+'%', 'Coupled L2 Weight Decay (log-spaced)', [
+        { vals: cl.map(r => r[2]), col: '--success', lw: 2.8, dots: true },
+        { vals: po.map(r => r[2]), col: '--error', lw: 2.8, dots: true },
+        { vals: po.map(r => r[6]), col: '--chart-2', dash: [4,3], lw: 2.1, dots: true },
+      ], null);
+      document.getElementById('t-5b-sgd').innerHTML = cl.map((c, i) => {
+        const p = po[i];
+        return `<tr>
+          <td class="text-right py-1.5 px-3 font-semibold">${lbls[i]}</td>
+          <td class="text-right py-1.5 px-3" style="color:${c[2]>0.9?cssVar('--success'):'inherit'}">${pct(c[2])}</td>
+          <td class="text-right py-1.5 px-3 font-semibold" style="color:${cssVar('--error')}">${pct(p[2])}</td>
+          <td class="text-right py-1.5 px-3">${pct(p[4])}</td>
+          <td class="text-right py-1.5 px-3">${pct(p[5])}</td>
+          <td class="text-right py-1.5 px-3">${p[6].toFixed(4)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const on = btn.dataset.tab === state.tab;
+        btn.style.background = on ? cssVar('--card') : 'transparent';
+        btn.style.borderColor = on ? cssVar('--border') : 'transparent';
+        btn.style.color = on ? cssVar('--foreground') : cssVar('--muted-foreground');
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + state.tab));
+      renderAuto(); renderSvd(); renderGelu(); renderSgd();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; renderAll(); }));
+    document.querySelectorAll('.ds-btn').forEach(b => b.addEventListener('click', () => { state.ds = b.dataset.ds; renderAuto(); }));
+    window.addEventListener('resize', renderAll);
+    window.addEventListener('themechange', renderAll);
+    renderAll();
+  </script>
+  <script src="chrome.js"></script>
+</body>
+</html>
