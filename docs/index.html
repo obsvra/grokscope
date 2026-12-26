@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">10 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">600+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">8 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">11 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">750+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">9 interactive explorers</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -26,9 +26,19 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="inv6_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="inv7_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #6 · Transformer Auto-Cast &amp; the Latin-Square Anomaly</h3>
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #7 · Killing the Sudoku Pothole &amp; Online 2-Layer Transformer Auto-Cast</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">108 runs + 2L TF · 451s</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Deleting a single hidden <code class="font-mono">0.5u</code> linear bypass turns <code class="font-mono">ReLU</code> (<code class="font-mono">|u|</code>: <strong class="text-[var(--foreground)]">79.7%</strong>, <code class="font-mono">AUROC 0.993</code>) and <code class="font-mono">GELU</code> (<code class="font-mono">GELU−0.5u</code>: <strong class="text-[var(--foreground)]">92.1%</strong>, <code class="font-mono">AUROC 0.998</code>) into full self-denoising rebels — while adding <code class="font-mono">u</code>/<code class="font-mono">2u</code> to <code class="font-mono">Quad</code> kills its rebellion (<strong class="text-[var(--foreground)]">93.1% → 0.2%</strong>)! Plus online-triggered auto-cast (zero <code class="font-mono">t_check</code>) hits <strong class="text-[var(--foreground)]">100.0% free on 6/6</strong> 1L &amp; 2L <code class="font-mono">A₅</code> Transformer seeds.
+          </p>
+        </a>
+
+        <a href="inv6_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">Investigation #6 · Transformer Auto-Cast &amp; the Latin-Square Anomaly</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">1-layer Transformer · 580s</span>
           </div>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
@@ -174,6 +184,16 @@
               <td class="py-2.5 pr-3 font-medium">Inverted AUROC (0.305) / 0.09% Test Anomaly</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--primary)">SOLVED</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">Latin-square negative margin hole: survives 0% poison (<code class="font-mono">te=0.00%, rank=39.5</code>), asymmetric <code class="font-mono">2a+3b</code>, twin symmetry, inclusive poison &amp; <code class="font-mono">ReLU+SGD</code>; vanishes at 100% poison (<code class="font-mono">te=1.78%, rank=29.5, au=0.500</code>).</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">0.5u Linear Bypass Double Dissociation</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (108 runs)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Removing <code class="font-mono">0.5u</code> lets <code class="font-mono">|u|</code> (<code class="font-mono">79.7%, AU 0.993</code>) &amp; <code class="font-mono">GELU−0.5u</code> (<code class="font-mono">92.1%, AU 0.998</code>) rebel; adding <code class="font-mono">u</code>/<code class="font-mono">2u</code> to <code class="font-mono">Quad</code> kills rebellion (<code class="font-mono">93.1% → 0.5%/0.2%, pt=0.0%</code>). Overturns “only <code class="font-mono">z²</code> rebels.”</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Online 1L &amp; 2L A₅ Transformer Auto-Cast + SVD Audit</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (6/6)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Auto-triggered at <code class="font-mono">t_trig=t_mem+1200=1300</code> (zero test labels): raw <code class="font-mono">argmin rank1</code> hits <code class="font-mono">100.0%</code> free on 6/6 seeds (rescuing <code class="font-mono">3.9%/17.0%→100%</code> vs <code class="font-mono">0.9–1.7%</code> random). 50k MC audit shows raw <code class="font-mono">rank1</code> beats <code class="font-mono">r1_norm</code> on 2L (<code class="font-mono">100%</code> vs <code class="font-mono">12.5%</code> seed 42).</td>
             </tr>
           </tbody>
         </table>

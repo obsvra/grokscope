@@ -2,7 +2,7 @@
 
 **A zero-dependency C11 microscope for grokking** — exploring how tiny neural networks transition from memorizing flashcards to discovering Fourier wave circuits, non-commutative $S_5$ permutation algebra, and self-denoising label-noise detection.
 
-No PyTorch, no Python runtime, no GPU required. Ten self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~600+ runs) in minutes on a laptop.
+No PyTorch, no Python runtime, no GPU required. Eleven self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~750+ runs) in minutes on a laptop.
 
 ---
 
@@ -12,7 +12,8 @@ Browse the interactive visualizations directly (or enable GitHub Pages at **Sett
 
 | Explorer | Runs | What It Shows |
 | --- | ---: | --- |
-| [**`docs/inv6_explorer.html`**](docs/inv6_explorer.html) | 30+ | **New (Investigation #6).** Label-free SVD auto-cast on a real 1-layer 4-head causal Transformer ($A_5$ & $S_5$, `6/6` picks, `100%` released $A_5$, `2/3` `100%` on $S_5$) + cracking the `AUROC=0.305` / `test=0.09%` Latin-square negative margin hole. |
+| [**`docs/inv7_explorer.html`**](docs/inv7_explorer.html) | 114+ | **New (Investigation #7).** Double dissociation of the `0.5u` linear bypass (killing the Sudoku pothole: `|u| → 79.7%`, `GELU−0.5u → 92.1%`, `u²+u → 0.5%`), online-triggered 1L & 2L $A_5$ Transformer auto-cast (`6/6` hit `100%` free), and 50k MC random-matrix SVD audit. |
+| [`docs/inv6_explorer.html`](docs/inv6_explorer.html) | 30+ | Label-free SVD auto-cast on a real 1-layer 4-head causal Transformer ($A_5$ & $S_5$, `6/6` picks, `100%` released $A_5$, `2/3` `100%` on $S_5$) + cracking the `AUROC=0.305` / `test=0.09%` Latin-square negative margin hole. |
 | [`docs/inv5_explorer.html`](docs/inv5_explorer.html) | 102+ | Label-free SVD auto-cast (`9/9` seeds across 2-layer & 1-layer $S_5$/$A_5$ MLPs, `99–100%` released) + isolating the ReLU poison trap across `GELU`, `SGD+Mom+L2`, and low-LR AdamW. |
 | [`docs/irrep_surgery_explorer.html`](docs/irrep_surgery_explorer.html) | 3–5 seeds | $S_5$ temporary casts (`99.2%` free), causal controls (`Random 36D: 5.8%` vs. `Both 5D: 100.0%`), weight-only `rank1` prediction, and simple icosahedral group $A_5$ universality (`69.6% → 100.0%`). |
 | [`docs/deep_dive_report.html`](docs/deep_dive_report.html) | 225 | Verdict scorecard across Mysteries 1–3: blind Otsu self-cleaning, `+1` shift scatter, debunked ReLU width valley, and $S_5$ `6D`-irrep surgical clamp. |
@@ -47,6 +48,8 @@ Every eye-catching claim was then **stress-tested across multiple seeds and cont
 | Why `ReLU` fails to rebel under poison | **Isolated** | `0.0%` rebellion across **`GELU`** (`99.7%` clean; `≤11.7%` poison), **`ReLU + SGD+Mom(0.9)+L2`** (`97.0%` clean; `≤2.34%` poison across `wd=1e-4..3e-2`), and **low-LR AdamW** (`lr=0.002`, `15k` ep; `≤0.88%`). Neither AdamW, learning rate, nor derivative smoothness explains the trap—rebellion is specific to the bilinear `z²` activation. |
 | Transformer auto-cast ($A_5$ & $S_5$) | **Confirmed (6/6)** | On a real **1-layer 4-head causal Transformer** (`D=128, M=512`, no LayerNorm), weight-only SVD on `W_E` alone picks the #1 LOO blocker on **6/6** seeds (**8/8** in calibration). Released 1,500-ep casts hold **`100.0%`** on $A_5$ (rescuing seed 44 from `4.7% → 100.0%`) and **`76.4%`** mean on $S_5$ (`2/3` hit `100.0%`, seed 42 `0.9% → 29.3%`, vs. `1.9%` ctrl and `0.7–2.4%` random equal-dim clamps). |
 | Inverted `AUROC = 0.305` / `0.09%` test anomaly | **Solved** | **Latin-square negative margin hole.** In `a+b mod 59`, holding out `(a,b)` leaves zero positives for `a+b` in row `a` and col `b`, forcing heavily regularized additive readouts to carve a notch strictly at `d=0` (`te_zg = -0.57` identical to `po_tzg = -0.57`; clean `eta=0` still gets `te=0.00%, rank=39.5`, `d=0` at `-0.406` vs. `d≠0` at `+0.007`). Meanwhile, wrong labels collide with clean row/col neighbors (+0.70 expected votes), yielding `pf = 48.5% > 2× tc = 23.4%`. Survives `2a+3b`, symmetric twins, inclusive poison, and `ReLU+SGD`; vanishes completely at `100%` poison (`te=1.78%, rank=29.5, AUROC=0.500`). |
+| `0.5u` linear bypass double dissociation | **Confirmed (108 runs)** | **Overturns “only `z²` rebels.”** Removing the hidden linear term `0.5u` turns `ReLU` (`|u|`: `pt=57.7%, te=79.7%, AU=0.993` at `wd=5.0`) and `GELU` (`GELU−0.5u`: `pt=86.7%, te=92.1%, AU=0.998` at `wd=3.0`) into full self-denoising rebels! Adding `u`/`2u` to `Quad` (`u²+u`, `u²+2u`) kills rebellion to `0.0%` at every `wd ∈ {1..5}` and re-digs the Sudoku pothole (`te=0.5%/0.2%, rank=36.5/39.4, AU=0.313/0.295` at `wd=4–5`). |
+| Online 1L & 2L $A_5$ Transformer auto-cast & SVD audit | **Confirmed (6/6)** | Zero manual `t_check`: online trigger `t_trig = t_mem + 1200 = 1300` (from training acc `≥99%` alone) hits **`100.0%` free on 6/6 seeds** across 1-layer (rescuing `3.9%→100%`) and 2-layer (rescuing `17.0%→100%`) $A_5$ Transformers vs. `0.9–1.7%` random clamps. A 50k MC random-matrix baseline (`d5=0.5460, d6=0.4798`) reveals raw `argmin rank1` naturally favors larger-dimension redundant blocks—beating normalized `r1_norm` on 2L seed 42 (`100.0%` vs. `12.5%` after clamping `IcosB 3D`). |
 
 ---
 
@@ -66,8 +69,9 @@ grokscope/
 │   ├── mystery3_s5_prune.c   # 5-seed LOO-irrep trajectories & surgical 6D-irrep clamp intervention
 │   ├── irrep_surgery.c       # S_5 casts, causal controls, weight-only SVD, & A_5 Schur-split transfer
 │   ├── auto_curriculum_sgd.c # 2-layer MLP label-free auto-cast + GELU / SGD+L2 / low-LR poison tests
-│   └── transformer_and_inversion.c # 1-layer 4-head Transformer auto-cast + AUROC-inversion autopsy
-├── data/                     # All 10 verified raw JSON outputs (~328 KB total)
+│   ├── transformer_and_inversion.c # 1-layer 4-head Transformer auto-cast + AUROC-inversion autopsy
+│   └── online_cast_and_pothole.c # Online 1L/2L Transformer auto-cast, MC SVD audit, 0.5u bypass sweep
+├── data/                     # All 11 verified raw JSON outputs (~363 KB total)
 └── docs/                     # Standalone browser-ready interactive explorers (GitHub Pages root)
 ```
 
@@ -97,6 +101,7 @@ make run-mystery3
 make run-irrep-surgery
 make run-inv5
 make run-inv6
+make run-inv7
 
 # Or reproduce everything sequentially
 make run-all
