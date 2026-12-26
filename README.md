@@ -2,7 +2,7 @@
 
 **A zero-dependency C11 microscope for grokking** — exploring how tiny neural networks transition from memorizing flashcards to discovering Fourier wave circuits, non-commutative $S_5$ permutation algebra, and self-denoising label-noise detection.
 
-No PyTorch, no Python runtime, no GPU required. Seven self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~400 runs) in a few minutes on a laptop.
+No PyTorch, no Python runtime, no GPU required. Eight self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~450+ runs) in minutes on a laptop.
 
 ---
 
@@ -12,7 +12,8 @@ Browse the interactive visualizations directly (or enable GitHub Pages at **Sett
 
 | Explorer | Runs | What It Shows |
 | --- | ---: | --- |
-| [**`docs/deep_dive_report.html`**](docs/deep_dive_report.html) | 225 | **Start here.** Verdict scorecard across all 3 stress tests: blind Otsu self-cleaning, `+1` shift scatter, debunked ReLU width valley, and $S_5$ `6D`-irrep surgical clamp. |
+| [**`docs/irrep_surgery_explorer.html`**](docs/irrep_surgery_explorer.html) | 3–5 seeds | **New (Investigation #4).** $S_5$ temporary casts (`99.2%` free), causal controls (`Random 36D: 5.8%` vs. `Both 5D: 100.0%`), weight-only `rank1` prediction, and simple icosahedral group $A_5$ universality (`69.6% → 100.0%`). |
+| [`docs/deep_dive_report.html`](docs/deep_dive_report.html) | 225 | Verdict scorecard across Mysteries 1–3: blind Otsu self-cleaning, `+1` shift scatter, debunked ReLU width valley, and $S_5$ `6D`-irrep surgical clamp. |
 | [`docs/grokking_explorer.html`](docs/grokking_explorer.html) | 59 | Baseline modular addition & multiplication (`mod 59`): flat population spectra hiding `92.4%` monochromatic neurons, holographic redundancy, and discrete-log / Legendre symbol discovery. |
 | [`docs/bottleneck_explorer.html`](docs/bottleneck_explorer.html) | 52 | Squeezing hidden width `H = 256 → 8`: fault-tolerant hologram collapsing into a fragile 6-mode sparse crystal with phase-canceling neuron pairs. |
 | [`docs/s5_explorer.html`](docs/s5_explorer.html) | 9 | Non-commutative $S_5$ permutation composition (`14,400` pairs, exact 7-irrep Peter-Weyl basis verified $\Phi\Phi^T = I$ to `3.4e-15`). |
@@ -39,6 +40,7 @@ Every eye-catching claim was then **stress-tested across multiple seeds and cont
 | Non-commutative $S_5$ poisoning transfer | **Confirmed** | At `20%` random poison (`Quad H=256`, 1500 ep): `wd=1.0` coexistence (`100%` memorized, `52.5%` exam, `AUROC = 0.9683`); `wd=4.0` rebellion (`5.5%` lies fit, `89.2%` true override, `93.4%` exam, `AUROC = 0.9989`, `95.7%` Rank 1–2). |
 | ReLU width "valley of death" (`H = 24–48`) | **Debunked** | Our earlier dip was a 2-seed variance fluke (`sd = 25%–29%` at `H = 12–32`) at fixed `wd = 0.5`. Tuning `wd` to `0.8–1.2` restores smooth monotonicity (`14.1% → 32.2% → 41.1% → 53.0% → 60.4% → 98.5%`), and prime `P = 47` shows zero valley. |
 | $S_5$ toxic high-dim irrep interference | **Amplified** | Across **5/5 seeds** in both `Quad` (`+23.5 ± 1.1` pts peak at ep 300) and `ReLU` (`+14.2 ± 1.6` pts peak at ep 2000), deleting the slowest `(3,1,1) 6D` irrep *improves* accuracy. Permanently clamping `6D` from ep 4000 rockets `ReLU` from **`59.3% ± 1.4%`** (Control) to **`100.0% ± 0.0%`** by ep 6000 (3/3 seeds). *(Valid mathematically because `Std(4D)` alone is faithful for $S_5$.)* |
+| Temporary casts & symmetry-preserving pruning ($S_5$ & $A_5$) | **Confirmed + Refined** | Releasing a 2,000-ep cast holds **`99.2%`** on $S_5$ (`6D` stays asleep at `2.6%`) and **`100.0%`** on simple group $A_5$ (`5D` stays at `2.7%`). Causal controls overturn the naive "only `6D` is evil" story: clamping **random** equal-dim subspaces collapses accuracy (`5.8%` on $S_5$, `2.1%` on $A_5$), whereas clamping **any complete redundant irrep**—even both `5D` blocks on $S_5$ (`50D → 100.0%`) or `Std(4D)` on $A_5$ (`99.8%`, forcing `Sym(5D)` itself to grow `34% → 55%`)—breaks the stalemate. Pure weight-only SVD `rank1` orders blockers monotonically with zero test labels. |
 
 ---
 
@@ -55,8 +57,9 @@ grokscope/
 │   ├── poison.c              # Label poisoning timelines, 8x7 phase diagram, random vs. +1 shift
 │   ├── mystery1_poison.c     # Multi-seed Quad/ReLU wd sweep, Ghost Fingerprint, Otsu loop, S_5 transfer
 │   ├── mystery2_valley.c     # 25k-ep ReLU width sweep, (H x wd) grid, P = 47 replication
-│   └── mystery3_s5_prune.c   # 5-seed LOO-irrep trajectories & surgical 6D-irrep clamp intervention
-├── data/                     # All 7 verified raw JSON outputs (~270 KB total)
+│   ├── mystery3_s5_prune.c   # 5-seed LOO-irrep trajectories & surgical 6D-irrep clamp intervention
+│   └── irrep_surgery.c       # S_5 casts, causal controls, weight-only SVD, & A_5 Schur-split transfer
+├── data/                     # All 8 verified raw JSON outputs (~285 KB total)
 └── docs/                     # Standalone browser-ready interactive explorers (GitHub Pages root)
 ```
 
@@ -69,7 +72,7 @@ grokscope/
 - **Linux:** `gcc`/`clang`, `libopenblas-dev` (`sudo apt install libopenblas-dev`), and `pthreads`.
 
 ```bash
-# Compile all 7 binaries into build/
+# Compile all 8 binaries into build/
 make
 
 # Fast sanity check: compile + run startup self-checks & quick calibrations (does not touch data/)
@@ -83,6 +86,7 @@ make run-poison
 make run-mystery1
 make run-mystery2
 make run-mystery3
+make run-irrep-surgery
 
 # Or reproduce everything sequentially
 make run-all

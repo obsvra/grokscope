@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">7 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">400+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">5 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">8 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">450+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">6 interactive explorers</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -26,7 +26,17 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="deep_dive_report.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="irrep_surgery_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #4 · Irrep Surgery (S₅ &amp; Simple Group A₅)</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">427s · 3–5 seeds</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Temporary casts hold <strong class="text-[var(--foreground)]">99.2%</strong> on <code class="font-mono">S₅</code> and <strong class="text-[var(--foreground)]">100.0%</strong> on <code class="font-mono">A₅</code> after release! Causal controls reveal a deeper twist: random equal-dim clamps collapse to <strong class="text-[var(--foreground)]">2.1–5.8%</strong>, while clamping <em>any</em> complete redundant irrep (even both <code class="font-mono">5D</code> blocks or <code class="font-mono">A₅</code>’s <code class="font-mono">4D</code>) unlocks <strong class="text-[var(--foreground)]">98.9–100.0%</strong> grokking.
+          </p>
+        </a>
+
+        <a href="deep_dive_report.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-semibold text-[var(--foreground)]">Start Here · Stress-Test Deep Dive Report</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">225 runs</span>
@@ -119,6 +129,11 @@
               <td class="py-2.5 pr-3 font-medium">S₅ Toxic 6D Irrep Interference</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">AMPLIFIED</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">5/5 seeds in Quad (<code class="font-mono">+23.5 pts</code>) &amp; ReLU (<code class="font-mono">+14.2 pts</code>). Clamping <code class="font-mono">(3,1,1) 6D</code> lifts ReLU <code class="font-mono">59.3% → 100.0%</code>.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Temporary Casts &amp; Symmetry-Preserving Pruning (S₅ &amp; A₅)</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED + REFINED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">2k-ep casts hold <code class="font-mono">99.2%</code> (<code class="font-mono">S₅</code>) &amp; <code class="font-mono">100.0%</code> (<code class="font-mono">A₅</code>) free. Random equal-dim clamps collapse (<code class="font-mono">2.1–5.8%</code>), while clamping <em>any</em> complete redundant irrep unlocks <code class="font-mono">98.9–100.0%</code>. Weight-only <code class="font-mono">rank1</code> ranks blockers monotonically.</td>
             </tr>
           </tbody>
         </table>

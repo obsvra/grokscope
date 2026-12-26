@@ -10,10 +10,10 @@ else
 endif
 
 BUILD_DIR := build
-PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune
+PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery
 BINS  := $(addprefix $(BUILD_DIR)/,$(PROGS))
 
-.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-all
+.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-all
 
 all: $(BINS)
 
@@ -53,4 +53,7 @@ run-mystery2: $(BUILD_DIR)/mystery2_valley
 run-mystery3: $(BUILD_DIR)/mystery3_s5_prune
 	cd data && ../$(BUILD_DIR)/mystery3_s5_prune
 
-run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3
+run-irrep-surgery: $(BUILD_DIR)/irrep_surgery
+	cd data && ../$(BUILD_DIR)/irrep_surgery --run-all 0.8 2000
+
+run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery
