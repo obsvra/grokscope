@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">9 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">550+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">7 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">10 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">600+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">8 interactive explorers</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -26,9 +26,19 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="inv5_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="inv6_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #5 · Label-Free Auto-Cast (2-Layer MLPs) &amp; ReLU Poison Trap</h3>
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #6 · Transformer Auto-Cast &amp; the Latin-Square Anomaly</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">1-layer Transformer · 580s</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Weight-only SVD on a real <strong class="text-[var(--foreground)]">1-layer 4-head causal Transformer</strong>’s <code class="font-mono">W_E</code> nails the #1 blocker on <strong class="text-[var(--foreground)]">6/6 seeds</strong> (8/8 calibration). Released 1,500-ep casts hit <strong class="text-[var(--foreground)]">100.0%</strong> on <code class="font-mono">A₅</code> (seed 44: <code class="font-mono">4.7% → 100.0%</code>) and <strong class="text-[var(--foreground)]">76.4%</strong> mean on <code class="font-mono">S₅</code> (2/3 hit <code class="font-mono">100%</code> vs. <code class="font-mono">1.9%</code> ctrl). Plus 7 causal controls crack the <code class="font-mono">AUROC=0.305 / test=0.09%</code> inversion: it’s a <strong class="text-[var(--foreground)]">Latin-square negative margin hole</strong> (still <code class="font-mono">te=0.00%, rank=39.5</code> at 0% poison!).
+          </p>
+        </a>
+
+        <a href="inv5_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">Investigation #5 · Label-Free Auto-Cast (2-Layer MLPs) &amp; ReLU Poison Trap</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">102+ runs · 246s</span>
           </div>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
@@ -154,6 +164,16 @@
               <td class="py-2.5 pr-3 font-medium">Why ReLU Fails to Rebel Under Poison</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--primary)">ISOLATED</td>
               <td class="py-2.5 text-[var(--muted-foreground)]"><code class="font-mono">0.0%</code> rebellion in <code class="font-mono">GELU</code> (<code class="font-mono">≤11.7%</code> exam), <code class="font-mono">ReLU+SGD+Mom+L2</code> (<code class="font-mono">≤2.3%</code>; clean <code class="font-mono">97.0%</code>), and low-LR AdamW (<code class="font-mono">≤0.9%</code>). Rebellion is specific to bilinear <code class="font-mono">z²</code>.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Transformer Auto-Cast (A₅ &amp; S₅)</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (6/6)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Weight-only SVD on <code class="font-mono">W_E</code> picks the #1 blocker on 6/6 seeds (8/8 calibration). Released 1.5k-ep casts hold <code class="font-mono">100.0%</code> (<code class="font-mono">A₅</code>, rescuing <code class="font-mono">4.7%→100%</code>) and <code class="font-mono">76.4%</code> mean (<code class="font-mono">S₅</code>, 2/3 hit <code class="font-mono">100%</code> vs. <code class="font-mono">1.9%</code> ctrl &amp; <code class="font-mono">0.7–2.4%</code> random).</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Inverted AUROC (0.305) / 0.09% Test Anomaly</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--primary)">SOLVED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Latin-square negative margin hole: survives 0% poison (<code class="font-mono">te=0.00%, rank=39.5</code>), asymmetric <code class="font-mono">2a+3b</code>, twin symmetry, inclusive poison &amp; <code class="font-mono">ReLU+SGD</code>; vanishes at 100% poison (<code class="font-mono">te=1.78%, rank=29.5, au=0.500</code>).</td>
             </tr>
           </tbody>
         </table>

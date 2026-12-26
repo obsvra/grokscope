@@ -2,7 +2,7 @@
 
 **A zero-dependency C11 microscope for grokking** — exploring how tiny neural networks transition from memorizing flashcards to discovering Fourier wave circuits, non-commutative $S_5$ permutation algebra, and self-denoising label-noise detection.
 
-No PyTorch, no Python runtime, no GPU required. Nine self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~550+ runs) in minutes on a laptop.
+No PyTorch, no Python runtime, no GPU required. Ten self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~600+ runs) in minutes on a laptop.
 
 ---
 
@@ -12,7 +12,8 @@ Browse the interactive visualizations directly (or enable GitHub Pages at **Sett
 
 | Explorer | Runs | What It Shows |
 | --- | ---: | --- |
-| [**`docs/inv5_explorer.html`**](docs/inv5_explorer.html) | 102+ | **New (Investigation #5).** Label-free SVD auto-cast (`9/9` seeds across 2-layer & 1-layer $S_5$/$A_5$ MLPs, `99–100%` released) + isolating the ReLU poison trap across `GELU`, `SGD+Mom+L2`, and low-LR AdamW. |
+| [**`docs/inv6_explorer.html`**](docs/inv6_explorer.html) | 30+ | **New (Investigation #6).** Label-free SVD auto-cast on a real 1-layer 4-head causal Transformer ($A_5$ & $S_5$, `6/6` picks, `100%` released $A_5$, `2/3` `100%` on $S_5$) + cracking the `AUROC=0.305` / `test=0.09%` Latin-square negative margin hole. |
+| [`docs/inv5_explorer.html`](docs/inv5_explorer.html) | 102+ | Label-free SVD auto-cast (`9/9` seeds across 2-layer & 1-layer $S_5$/$A_5$ MLPs, `99–100%` released) + isolating the ReLU poison trap across `GELU`, `SGD+Mom+L2`, and low-LR AdamW. |
 | [`docs/irrep_surgery_explorer.html`](docs/irrep_surgery_explorer.html) | 3–5 seeds | $S_5$ temporary casts (`99.2%` free), causal controls (`Random 36D: 5.8%` vs. `Both 5D: 100.0%`), weight-only `rank1` prediction, and simple icosahedral group $A_5$ universality (`69.6% → 100.0%`). |
 | [`docs/deep_dive_report.html`](docs/deep_dive_report.html) | 225 | Verdict scorecard across Mysteries 1–3: blind Otsu self-cleaning, `+1` shift scatter, debunked ReLU width valley, and $S_5$ `6D`-irrep surgical clamp. |
 | [`docs/grokking_explorer.html`](docs/grokking_explorer.html) | 59 | Baseline modular addition & multiplication (`mod 59`): flat population spectra hiding `92.4%` monochromatic neurons, holographic redundancy, and discrete-log / Legendre symbol discovery. |
@@ -43,7 +44,9 @@ Every eye-catching claim was then **stress-tested across multiple seeds and cont
 | $S_5$ toxic high-dim irrep interference | **Amplified** | Across **5/5 seeds** in both `Quad` (`+23.5 ± 1.1` pts peak at ep 300) and `ReLU` (`+14.2 ± 1.6` pts peak at ep 2000), deleting the slowest `(3,1,1) 6D` irrep *improves* accuracy. Permanently clamping `6D` from ep 4000 rockets `ReLU` from **`59.3% ± 1.4%`** (Control) to **`100.0% ± 0.0%`** by ep 6000 (3/3 seeds). *(Valid mathematically because `Std(4D)` alone is faithful for $S_5$.)* |
 | Temporary casts & symmetry-preserving pruning ($S_5$ & $A_5$) | **Confirmed + Refined** | Releasing a 2,000-ep cast holds **`99.2%`** on $S_5$ (`6D` stays asleep at `2.6%`) and **`100.0%`** on simple group $A_5$ (`5D` stays at `2.7%`). Causal controls overturn the naive "only `6D` is evil" story: clamping **random** equal-dim subspaces collapses accuracy (`5.8%` on $S_5$, `2.1%` on $A_5$), whereas clamping **any complete redundant irrep**—even both `5D` blocks on $S_5$ (`50D → 100.0%`) or `Std(4D)` on $A_5$ (`99.8%`, forcing `Sym(5D)` itself to grow `34% → 55%`)—breaks the stalemate. Pure weight-only SVD `rank1` orders blockers monotonically with zero test labels. |
 | Label-free auto-cast on 2-layer MLPs ($S_5$ & $A_5$) | **Confirmed (9/9)** | Pure weight-only `argmin rank1` (zero test labels) auto-picks `Sym(5D)` on 2L $A_5$ and `(3,1,1) 6D` on 2L/1L $S_5$ on **9/9 seeds**. Released 2k-ep casts hold **`100.0%`** (2L $A_5$, 2L $S_5$) and **`99.0%`** (1L $S_5$) vs. `1.8–9.0%` random equal-dim clamps, reaching `99%` **5×–10× faster**. |
-| Why `ReLU` fails to rebel under poison | **Isolated** | `0.0%` rebellion across **`GELU`** (`99.7%` clean; `≤11.7%` poison), **`ReLU + SGD+Mom(0.9)+L2`** (`97.0%` clean; `≤2.34%` poison across `wd=1e-4..3e-2`), and **low-LR AdamW** (`lr=0.002`, `15k` ep; `≤0.88%`). Neither AdamW, learning rate, nor derivative smoothness explains the trap—rebellion is specific to the bilinear `z²` activation. *(Open anomaly: collapse-regime `AUROC` dips to `0.29–0.38` with `clean_train < poison_fit`.)* |
+| Why `ReLU` fails to rebel under poison | **Isolated** | `0.0%` rebellion across **`GELU`** (`99.7%` clean; `≤11.7%` poison), **`ReLU + SGD+Mom(0.9)+L2`** (`97.0%` clean; `≤2.34%` poison across `wd=1e-4..3e-2`), and **low-LR AdamW** (`lr=0.002`, `15k` ep; `≤0.88%`). Neither AdamW, learning rate, nor derivative smoothness explains the trap—rebellion is specific to the bilinear `z²` activation. |
+| Transformer auto-cast ($A_5$ & $S_5$) | **Confirmed (6/6)** | On a real **1-layer 4-head causal Transformer** (`D=128, M=512`, no LayerNorm), weight-only SVD on `W_E` alone picks the #1 LOO blocker on **6/6** seeds (**8/8** in calibration). Released 1,500-ep casts hold **`100.0%`** on $A_5$ (rescuing seed 44 from `4.7% → 100.0%`) and **`76.4%`** mean on $S_5$ (`2/3` hit `100.0%`, seed 42 `0.9% → 29.3%`, vs. `1.9%` ctrl and `0.7–2.4%` random equal-dim clamps). |
+| Inverted `AUROC = 0.305` / `0.09%` test anomaly | **Solved** | **Latin-square negative margin hole.** In `a+b mod 59`, holding out `(a,b)` leaves zero positives for `a+b` in row `a` and col `b`, forcing heavily regularized additive readouts to carve a notch strictly at `d=0` (`te_zg = -0.57` identical to `po_tzg = -0.57`; clean `eta=0` still gets `te=0.00%, rank=39.5`, `d=0` at `-0.406` vs. `d≠0` at `+0.007`). Meanwhile, wrong labels collide with clean row/col neighbors (+0.70 expected votes), yielding `pf = 48.5% > 2× tc = 23.4%`. Survives `2a+3b`, symmetric twins, inclusive poison, and `ReLU+SGD`; vanishes completely at `100%` poison (`te=1.78%, rank=29.5, AUROC=0.500`). |
 
 ---
 
@@ -62,8 +65,9 @@ grokscope/
 │   ├── mystery2_valley.c     # 25k-ep ReLU width sweep, (H x wd) grid, P = 47 replication
 │   ├── mystery3_s5_prune.c   # 5-seed LOO-irrep trajectories & surgical 6D-irrep clamp intervention
 │   ├── irrep_surgery.c       # S_5 casts, causal controls, weight-only SVD, & A_5 Schur-split transfer
-│   └── auto_curriculum_sgd.c # 2-layer MLP label-free auto-cast + GELU / SGD+L2 / low-LR poison tests
-├── data/                     # All 9 verified raw JSON outputs (~308 KB total)
+│   ├── auto_curriculum_sgd.c # 2-layer MLP label-free auto-cast + GELU / SGD+L2 / low-LR poison tests
+│   └── transformer_and_inversion.c # 1-layer 4-head Transformer auto-cast + AUROC-inversion autopsy
+├── data/                     # All 10 verified raw JSON outputs (~328 KB total)
 └── docs/                     # Standalone browser-ready interactive explorers (GitHub Pages root)
 ```
 
@@ -92,6 +96,7 @@ make run-mystery2
 make run-mystery3
 make run-irrep-surgery
 make run-inv5
+make run-inv6
 
 # Or reproduce everything sequentially
 make run-all

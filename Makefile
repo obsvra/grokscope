@@ -10,10 +10,10 @@ else
 endif
 
 BUILD_DIR := build
-PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery auto_curriculum_sgd
+PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery auto_curriculum_sgd transformer_and_inversion
 BINS  := $(addprefix $(BUILD_DIR)/,$(PROGS))
 
-.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-all
+.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-all
 
 all: $(BINS)
 
@@ -59,4 +59,7 @@ run-irrep-surgery: $(BUILD_DIR)/irrep_surgery
 run-inv5: $(BUILD_DIR)/auto_curriculum_sgd
 	cd data && ../$(BUILD_DIR)/auto_curriculum_sgd --run-all 0.8 0.3 2.0
 
-run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5
+run-inv6: $(BUILD_DIR)/transformer_and_inversion
+	cd data && ../$(BUILD_DIR)/transformer_and_inversion --run-all 0.003 2.0 2000 0.003 2.0 2000
+
+run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6
