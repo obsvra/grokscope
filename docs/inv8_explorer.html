@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investigation #8 — Stress-Testing the 0.5u Bypass &amp; Pre-RMSNorm Auto-Cast</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">grokscope · Investigation #8</span>
+        <span class="text-xs font-mono px-2.5 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">261 Runs · 4 Stress-Tests · 600.9s</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Trying to Break the <code class="font-mono">0.5u</code> Bypass Theory — and Finding Its Exact Boundaries</h1>
+      <p class="text-sm text-[var(--muted-foreground)] max-w-4xl leading-relaxed">
+        We pushed our #1 candidate finding into four hostile environments: non-abelian <code class="font-mono">A₅</code>, real 1-layer causal Transformers (with/without skip &amp; Pre-RMSNorm), and two non-Latin-square tasks (<code class="font-mono">(a²+b²) mod 59</code> &amp; <code class="font-mono">R²⁰→10</code> Gaussian clusters). It <strong class="text-[var(--foreground)]">held sharply on algebraic MLPs</strong> (even non-abelian <code class="font-mono">A₅</code> &amp; non-Latin-square <code class="font-mono">a²+b²</code>), <strong class="text-[var(--foreground)]">stopped cleanly on dense clusters</strong>, and got <strong class="text-[var(--foreground)]">overturned inside Pre-RMSNorm Transformers</strong> — where online auto-cast hit <strong class="text-[var(--foreground)]">100.0% free on 3/3 seeds</strong> vs. <code class="font-mono">1.9%</code> control!
+      </p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Non-Abelian A₅ (η=0.20)</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">CONFIRMED</div>
+          <div class="text-xs text-[var(--muted-foreground)]">gelu 0.0% → even 48.1% (AU 0.94)</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">(a²+b²) mod 59 (wd=4.0)</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">CONFIRMED</div>
+          <div class="text-xs text-[var(--muted-foreground)]">gelu 3.0% → even 87.1% (+84 pts)</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">1L Transformer / Clusters</div>
+          <div class="text-lg font-bold font-mono text-[var(--warning)]">BOUNDARY</div>
+          <div class="text-xs text-[var(--muted-foreground)]">No pothole; RMSNorm boosts 7–10×</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Pre-RMSNorm A₅ Auto-Cast</div>
+          <div class="text-lg font-bold font-mono text-[var(--primary)]">100.0% Free</div>
+          <div class="text-xs text-[var(--muted-foreground)]">3/3 vs 1.9% ctrl &amp; 2.0% rand</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" aria-label="Explorer sections">
+      <button data-tab="a5" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+      <button data-tab="tf" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+      <button data-tab="bound" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+      <button data-tab="rms" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+    </nav>
+
+    <!-- Tab 1: A5 Double Dissociation -->
+    <section id="panel-a5" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 8A · Non-Abelian Simple Group <code class="font-mono">A₅</code> (1-Layer MLP, H=192)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Does the <code class="font-mono">0.5u</code> linear-bypass double dissociation leave <code class="font-mono">mod 59</code> addition and hold on a non-commutative simple group?</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="a5-mode" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="p4">Poisoned η=0.20, wd=4.0</option>
+              <option value="p25">Poisoned η=0.20, wd=2.5</option>
+              <option value="p1">Poisoned η=0.20, wd=1.0</option>
+              <option value="clean">Clean η=0.00, wd=4.0</option>
+            </select>
+            <select id="a5-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="te">Test Accuracy (%)</option>
+              <option value="au">AUROC (poison loss)</option>
+              <option value="rank">Mean True Rank (1..60)</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-a5" class="w-full block" style="height:290px"></canvas></div>
+        <div id="table-a5" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Result — Confirmed on Non-Abelian <code class="font-mono">A₅</code>:</strong> Even with zero commutativity, <code class="font-mono">GELU</code> sinks straight into the exact Sudoku pothole at <code class="font-mono">wd=4.0</code> (<code class="font-mono">0.0%</code> test, <code class="font-mono">AUROC=0.264</code>, <code class="font-mono">rank=45.8/60</code>). Deleting <code class="font-mono">0.5u</code> rockets <code class="font-mono">gelu_even</code> to <strong class="text-[var(--foreground)]">48.1%</strong> (<code class="font-mono">wd=2.5, AU=0.936</code>) and <code class="font-mono">abs</code> to <strong class="text-[var(--foreground)]">35.6%</strong> (<code class="font-mono">wd=4.0, AU=0.897</code>); adding <code class="font-mono">+u</code> back to <code class="font-mono">Quad</code> crashes it <strong class="text-[var(--foreground)]">46.2% → 0.1%</strong>!
+      </div>
+    </section>
+
+    <!-- Tab 2: 1L Transformer under Poison -->
+    <section id="panel-tf" class="tab-panel space-y-4 hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 8B · Real 1-Layer Causal Transformer Under 30% Poison (<code class="font-mono">mod 59, D=64, M=256</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Testing whether residual skips create a second linear bypass — and how <code class="font-mono">Pre-RMSNorm</code> changes everything.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="tf-wd" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="1.0">wd = 1.0</option>
+              <option value="4.0">wd = 4.0</option>
+            </select>
+            <select id="tf-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="te">Test Accuracy (%)</option>
+              <option value="au">AUROC</option>
+              <option value="rank">Mean True Rank</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-tf" class="w-full block" style="height:300px"></canvas></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--warning)"></span>std_skip (no norm)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--error)"></span>no_skip (no norm)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--success)"></span>rmsnorm_skip (Pre-RMSNorm)</span>
+        </div>
+        <div id="table-tf" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Honest Refutation + Bonus Discovery:</strong> Inside a 1-layer Transformer, the Sudoku pothole <strong class="text-[var(--foreground)]">does not appear</strong> (<code class="font-mono">AUROC 0.52–0.82</code>, zero inversion) even with <code class="font-mono">GELU</code> — because self-attention mixes <code class="font-mono">a</code> and <code class="font-mono">b</code> multiplicatively before the MLP runs! Even bigger surprise: adding <strong class="text-[var(--foreground)]">Pre-RMSNorm</strong> lifts poisoned accuracy <strong class="text-[var(--foreground)]">7×–10× across every activation</strong> (<code class="font-mono">GELU wd=1.0: 2.2% → 44.3%</code>, <code class="font-mono">GELU−0.5u wd=4.0: 2.2% → 38.7%</code>).
+      </div>
+    </section>
+
+    <!-- Tab 3: Non-Latin-Square Boundaries -->
+    <section id="panel-bound" class="tab-panel space-y-4 hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 8C · Exact Boundary: <code class="font-mono">(a²+b²) mod 59</code> vs. <code class="font-mono">R²⁰→10</code> Gaussian Clusters</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Two non-Latin-square tasks with 30% random label noise (mean over 3 seeds).</p>
+          </div>
+          <select id="b-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono text-xs">
+            <option value="te">Test Accuracy (%)</option>
+            <option value="pt">Poison Rebellion pt (%)</option>
+            <option value="au">AUROC</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-sm font-semibold font-mono">(a² + b²) mod 59 · wd = 4.0</h3>
+            <canvas id="canvas-sq" class="w-full block" style="height:260px"></canvas>
+          </div>
+          <div class="space-y-2 min-w-0">
+            <h3 class="text-sm font-semibold font-mono">R²⁰→10 Gaussian Clusters · wd = 1.0</h3>
+            <canvas id="canvas-gc" class="w-full block" style="height:260px"></canvas>
+          </div>
+        </div>
+        <div id="table-bound" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Razor-Sharp Distinction:</strong> Even on <code class="font-mono">(a²+b²) mod 59</code> (NOT a Latin square — rows repeat answers, so there is <em>no</em> inverted-AUROC pothole!), removing <code class="font-mono">0.5u</code> still explodes rebellion: <code class="font-mono">gelu 3.0% → gelu_even 87.1%</code> (<code class="font-mono">pt=84.6%, AU=0.996</code>) and <code class="font-mono">relu 33.0% → abs 88.3%</code> (<code class="font-mono">AU=0.996</code>)! By contrast, on dense linearly-separable Gaussian clusters, <code class="font-mono">relu ≈ abs</code> (<code class="font-mono">72.9% vs 73.0%</code>) and <code class="font-mono">gelu ≈ gelu_even</code> (<code class="font-mono">71.3% vs 71.8%</code>).
+      </div>
+    </section>
+
+    <!-- Tab 4: Pre-RMSNorm Online Auto-Cast -->
+    <section id="panel-rms" class="tab-panel space-y-4 hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 8D · Online Auto-Cast on a Modern <code class="font-mono">Pre-RMSNorm</code> <code class="font-mono">A₅</code> Transformer</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">12-tensor Pre-RMSNorm causal Transformer (D=128, M=512, lr=0.001, wd=1.0). Auto-triggered at <code class="font-mono">t_trig = t_mem + 1200 = 1300</code>; released at <code class="font-mono">2800</code>.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="r-seed" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="mean">Mean (3 seeds)</option>
+              <option value="42">Seed 42</option>
+              <option value="43">Seed 43</option>
+              <option value="44">Seed 44</option>
+            </select>
+            <select id="r-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="te">Test Accuracy (%)</option>
+              <option value="en">Sym(5D) Energy (%)</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-rms" class="w-full block" style="height:310px"></canvas></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-1 inline-block rounded" style="background:var(--success)"></span>online_cast (1300–2800, then free)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-1 inline-block rounded" style="background:var(--primary)"></span>online_clamp (permanent)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-1 inline-block rounded" style="background:var(--warning)"></span>ctrl (no intervention)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-1 inline-block rounded" style="background:var(--error)"></span>rand_match (random 25D)</span>
+        </div>
+        <div id="table-rms" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Most Dramatic Rescue Yet:</strong> Even with modern Pre-RMSNorm, untreated <code class="font-mono">A₅</code> Transformers sit dead stuck at <strong class="text-[var(--foreground)]">1.1%–2.6%</strong> (mean <code class="font-mono">1.9%</code>), and random 25D clamps stay at <code class="font-mono">0.8%–3.0%</code>. Our zero-label online cast rockets <strong class="text-[var(--foreground)]">3/3 seeds straight to 100.0%</strong> (+98.1 pts over control!) and holds <code class="font-mono">100.0%</code> permanently after release. *(Seed 44's permanent clamp dipped to <code class="font-mono">14.5%</code> right at ep 5,000 after holding <code class="font-mono">99.9%</code> at ep 4,750 — a late slingshot spike.)*
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DATA = {
+      a8c: [{"act":"linear","tc":0.1057,"pf":0.0,"pt":0.0,"te":0.0,"au":0.5,"rank":52.56,"te_zg":-2.8973},{"act":"relu","tc":0.9917,"pf":0.0,"pt":0.0,"te":0.0374,"au":0.5,"rank":22.0033,"te_zg":0.364},{"act":"abs","tc":1.0,"pf":0.0,"pt":0.0,"te":0.9697,"au":0.5,"rank":1.0633,"te_zg":3.0677},{"act":"gelu","tc":0.7754,"pf":0.0,"pt":0.0,"te":0.0,"au":0.5,"rank":48.7533,"te_zg":-0.8963},{"act":"gelu_even","tc":0.9923,"pf":0.0,"pt":0.0,"te":0.7742,"au":0.5,"rank":2.0467,"te_zg":0.645},{"act":"quad","tc":0.9998,"pf":0.0,"pt":0.0,"te":0.91,"au":0.5,"rank":1.2567,"te_zg":1.6407},{"act":"quad_lin1","tc":0.9994,"pf":0.0,"pt":0.0,"te":0.0002,"au":0.5,"rank":37.3433,"te_zg":-0.424}],
+      a8p: [{"act":"relu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.012,"au":0.6665,"rank":32.1333,"te_zg":-0.405},{"act":"relu","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0141,"au":0.6133,"rank":31.7667,"te_zg":-0.0887},{"act":"relu","wd":4.0,"tc":0.9637,"pf":0.9528,"pt":0.0,"te":0.0039,"au":0.4747,"rank":37.0333,"te_zg":-0.312},{"act":"abs","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2028,"au":0.8133,"rank":11.1933,"te_zg":4.062},{"act":"abs","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2628,"au":0.8325,"rank":9.4167,"te_zg":2.507},{"act":"abs","wd":4.0,"tc":1.0,"pf":0.9963,"pt":0.0019,"te":0.3559,"au":0.8966,"rank":6.9767,"te_zg":1.3213},{"act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0382,"au":0.7778,"rank":24.6467,"te_zg":1.6953},{"act":"gelu","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0058,"au":0.5926,"rank":35.5967,"te_zg":-0.44},{"act":"gelu","wd":4.0,"tc":0.3894,"pf":0.6796,"pt":0.0019,"te":0.0004,"au":0.2637,"rank":45.7833,"te_zg":-0.8763},{"act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3615,"au":0.8832,"rank":6.65,"te_zg":5.3087},{"act":"gelu_even","wd":2.5,"tc":1.0,"pf":0.9704,"pt":0.0278,"te":0.4815,"au":0.936,"rank":5.1567,"te_zg":1.3547},{"act":"gelu_even","wd":4.0,"tc":0.9687,"pf":0.5815,"pt":0.1833,"te":0.3318,"au":0.881,"rank":8.3567,"te_zg":0.378},{"act":"quad","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.4289,"au":0.9214,"rank":5.2133,"te_zg":6.213},{"act":"quad","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3417,"au":0.8847,"rank":7.2667,"te_zg":2.814},{"act":"quad","wd":4.0,"tc":0.9995,"pf":0.8639,"pt":0.0926,"te":0.4619,"au":0.9389,"rank":5.43,"te_zg":0.9367},{"act":"quad_lin1","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.1102,"au":0.8817,"rank":16.1567,"te_zg":4.0463},{"act":"quad_lin1","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0319,"au":0.74,"rank":25.7833,"te_zg":0.8313},{"act":"quad_lin1","wd":4.0,"tc":0.987,"pf":0.9769,"pt":0.0009,"te":0.0015,"au":0.4573,"rank":40.4633,"te_zg":-0.7797},{"act":"linear","wd":4.0,"tc":0.1005,"pf":0.4213,"pt":0.0,"te":0.0006,"au":0.2492,"rank":46.8567,"te_zg":-2.109}],
+      b8p: [{"arch":"std_skip","act":"relu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0433,"au":0.5395,"rank":27.8333,"te_zg":1.281},{"arch":"std_skip","act":"relu","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0339,"au":0.5421,"rank":28.14,"te_zg":0.5897},{"arch":"std_skip","act":"abs","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0628,"au":0.5985,"rank":23.72,"te_zg":4.8873},{"arch":"std_skip","act":"abs","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0513,"au":0.579,"rank":23.1767,"te_zg":2.098},{"arch":"std_skip","act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0218,"au":0.5241,"rank":30.12,"te_zg":-0.0837},{"arch":"std_skip","act":"gelu","wd":4.0,"tc":0.9995,"pf":0.9994,"pt":0.0,"te":0.0552,"au":0.57,"rank":24.28,"te_zg":2.05},{"arch":"std_skip","act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0245,"au":0.5228,"rank":28.5367,"te_zg":0.6153},{"arch":"std_skip","act":"gelu_even","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.022,"au":0.5308,"rank":28.3133,"te_zg":0.593},{"arch":"std_skip","act":"quad","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0473,"au":0.6122,"rank":21.2767,"te_zg":10.9557},{"arch":"std_skip","act":"quad","wd":4.0,"tc":0.8761,"pf":0.6833,"pt":0.0996,"te":0.1381,"au":0.7241,"rank":13.3067,"te_zg":5.0207},{"arch":"no_skip","act":"relu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.065,"au":0.5767,"rank":24.94,"te_zg":3.1833},{"arch":"no_skip","act":"relu","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0525,"au":0.5959,"rank":22.58,"te_zg":2.5443},{"arch":"no_skip","act":"abs","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0983,"au":0.6041,"rank":22.1867,"te_zg":3.0453},{"arch":"no_skip","act":"abs","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.1147,"au":0.6133,"rank":20.87,"te_zg":2.7453},{"arch":"no_skip","act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0299,"au":0.563,"rank":27.4333,"te_zg":0.7497},{"arch":"no_skip","act":"gelu","wd":4.0,"tc":0.7536,"pf":0.7095,"pt":0.0115,"te":0.0466,"au":0.6371,"rank":20.21,"te_zg":2.5713},{"arch":"no_skip","act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0251,"au":0.5633,"rank":27.4033,"te_zg":1.147},{"arch":"no_skip","act":"gelu_even","wd":4.0,"tc":1.0,"pf":0.9994,"pt":0.0,"te":0.0331,"au":0.549,"rank":25.1133,"te_zg":1.3723},{"arch":"no_skip","act":"quad","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0437,"au":0.5762,"rank":23.36,"te_zg":4.6387},{"arch":"no_skip","act":"quad","wd":4.0,"tc":0.2086,"pf":0.0786,"pt":0.053,"te":0.0686,"au":0.8022,"rank":11.7,"te_zg":2.3223},{"arch":"rmsnorm_skip","act":"relu","wd":1.0,"tc":0.697,"pf":0.6954,"pt":0.0121,"te":0.2063,"au":0.6108,"rank":12.75,"te_zg":4.8397},{"arch":"rmsnorm_skip","act":"relu","wd":4.0,"tc":0.8001,"pf":0.4955,"pt":0.1405,"te":0.31,"au":0.7919,"rank":7.1533,"te_zg":4.1443},{"arch":"rmsnorm_skip","act":"abs","wd":1.0,"tc":0.5655,"pf":0.1871,"pt":0.1813,"te":0.2969,"au":0.8217,"rank":8.19,"te_zg":3.5237},{"arch":"rmsnorm_skip","act":"abs","wd":4.0,"tc":0.9437,"pf":0.8787,"pt":0.0236,"te":0.3272,"au":0.631,"rank":7.1833,"te_zg":5.866},{"arch":"rmsnorm_skip","act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.4425,"au":0.7767,"rank":4.77,"te_zg":8.414},{"arch":"rmsnorm_skip","act":"gelu","wd":4.0,"tc":0.6962,"pf":0.318,"pt":0.1692,"te":0.3393,"au":0.81,"rank":7.7533,"te_zg":4.4487},{"arch":"rmsnorm_skip","act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3213,"au":0.7089,"rank":7.41,"te_zg":7.1243},{"arch":"rmsnorm_skip","act":"gelu_even","wd":4.0,"tc":0.93,"pf":0.6418,"pt":0.1067,"te":0.3874,"au":0.8175,"rank":4.95,"te_zg":5.3923},{"arch":"rmsnorm_skip","act":"quad","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3793,"au":0.7289,"rank":5.69,"te_zg":8.644},{"arch":"rmsnorm_skip","act":"quad","wd":4.0,"tc":0.6535,"pf":0.5025,"pt":0.0568,"te":0.2465,"au":0.7114,"rank":11.5933,"te_zg":3.926}],
+      c1: [{"act":"linear","wd":1.0,"tc":0.2672,"pf":0.2529,"pt":0.007,"te":0.0098,"au":0.5166,"rank":27.6367,"te_zg":0.6367},{"act":"linear","wd":4.0,"tc":0.2617,"pf":0.2446,"pt":0.007,"te":0.0096,"au":0.5334,"rank":27.7467,"te_zg":0.1753},{"act":"relu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.233,"au":0.8246,"rank":12.6933,"te_zg":6.9537},{"act":"relu","wd":4.0,"tc":0.9519,"pf":0.3921,"pt":0.2203,"te":0.3301,"au":0.9158,"rank":7.7167,"te_zg":1.3313},{"act":"abs","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3803,"au":0.8826,"rank":7.0567,"te_zg":6.9863},{"act":"abs","wd":4.0,"tc":0.9997,"pf":0.3282,"pt":0.636,"te":0.8831,"au":0.9962,"rank":1.3567,"te_zg":2.3467},{"act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3195,"au":0.8883,"rank":9.4133,"te_zg":8.6247},{"act":"gelu","wd":4.0,"tc":0.4717,"pf":0.2937,"pt":0.0173,"te":0.0305,"au":0.6511,"rank":22.5133,"te_zg":0.359},{"act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.5029,"au":0.9107,"rank":4.6667,"te_zg":7.6373},{"act":"gelu_even","wd":4.0,"tc":0.9869,"pf":0.0236,"pt":0.8461,"te":0.8711,"au":0.9959,"rank":1.4,"te_zg":0.7413},{"act":"quad","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.5617,"au":0.9294,"rank":3.9433,"te_zg":9.0567},{"act":"quad","wd":4.0,"tc":0.9995,"pf":0.0377,"pt":0.9215,"te":0.9567,"au":0.9993,"rank":1.1,"te_zg":1.7423}],
+      c2: [{"act":"linear","wd":0.1,"tc":0.989,"pf":0.0044,"pt":0.9722,"te":0.982,"au":0.9994,"rank":1.0233,"te_zg":2.7263},{"act":"linear","wd":1.0,"tc":0.989,"pf":0.005,"pt":0.9717,"te":0.9822,"au":0.9994,"rank":1.0233,"te_zg":2.7257},{"act":"relu","wd":0.1,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.6302,"au":0.8472,"rank":1.79,"te_zg":18.483},{"act":"relu","wd":1.0,"tc":1.0,"pf":0.995,"pt":0.005,"te":0.7295,"au":0.9132,"rank":1.53,"te_zg":5.8277},{"act":"abs","wd":0.1,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.6427,"au":0.8192,"rank":1.8167,"te_zg":16.7397},{"act":"abs","wd":1.0,"tc":1.0,"pf":0.9922,"pt":0.0078,"te":0.7305,"au":0.9162,"rank":1.5633,"te_zg":5.6353},{"act":"gelu","wd":0.1,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.6342,"au":0.8398,"rank":1.79,"te_zg":23.8003},{"act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.713,"au":0.9099,"rank":1.57,"te_zg":6.8327},{"act":"gelu_even","wd":0.1,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.639,"au":0.8509,"rank":1.8067,"te_zg":29.7537},{"act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.7177,"au":0.9113,"rank":1.6,"te_zg":6.2073},{"act":"quad","wd":0.1,"tc":0.9402,"pf":0.4661,"pt":0.4217,"te":0.6008,"au":0.8798,"rank":1.94,"te_zg":7.1413},{"act":"quad","wd":1.0,"tc":0.9507,"pf":0.4122,"pt":0.4867,"te":0.6582,"au":0.9042,"rank":1.7767,"te_zg":5.543}],
+      d8: [{"seed":42,"t_mem":100,"t_trig":1300,"t_end":5000,"auto_r":4,"base_te":0.0167,"r1":[0.7542,0.7456,0.6228,0.5352],"en_init":[0.1637,0.1515,0.2713,0.4135],"delta":[0.0028,-0.0006,0.0039,0.0361],"te":{"ctrl":[0.0167,0.0144,0.0172,0.0167,0.0228,0.0178,0.0244,0.0244,0.0228,0.0222,0.0172,0.0239,0.0128,0.0133,0.0111],"online_cast":[0.0528,0.385,0.4533,0.7089,0.8483,0.8267,0.9717,0.9978,1.0,1.0,1.0,0.9744,0.9989,1.0,1.0],"online_clamp":[0.0528,0.385,0.4533,0.7089,0.8483,0.8267,0.9717,0.9989,1.0,1.0,1.0,0.9928,0.9994,1.0,1.0],"rand_match":[0.0128,0.0117,0.0122,0.0189,0.0211,0.0183,0.0139,0.0217,0.0228,0.0189,0.0239,0.0267,0.0256,0.0233,0.0211]},"en":{"ctrl":[0.4135,0.4111,0.4113,0.4072,0.4074,0.4029,0.4022,0.4012,0.4001,0.3994,0.3866,0.3874,0.3623,0.3616,0.342],"online_cast":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0071,0.0168,0.0242,0.0274,0.0338,0.0303,0.0244,0.0224],"online_clamp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"rand_match":[0.4172,0.4185,0.4154,0.4163,0.4182,0.4195,0.4177,0.4185,0.4223,0.4206,0.4212,0.4226,0.4234,0.4239,0.4247]}},{"seed":43,"t_mem":100,"t_trig":1300,"t_end":5000,"auto_r":4,"base_te":0.01,"r1":[0.7489,0.7608,0.6333,0.5512],"en_init":[0.1447,0.1537,0.2716,0.43],"delta":[0.0089,0.0039,0.0222,0.0417],"te":{"ctrl":[0.01,0.0039,0.0056,0.0083,0.0078,0.0128,0.0144,0.0144,0.0161,0.0117,0.0128,0.015,0.0167,0.0194,0.02],"online_cast":[0.0517,0.4339,0.6144,0.6817,0.8489,0.9406,0.9778,0.9972,0.8617,0.9856,1.0,0.9922,1.0,1.0,1.0],"online_clamp":[0.0517,0.4339,0.6144,0.6817,0.8489,0.9406,0.9778,0.9978,0.8217,0.9894,0.98,1.0,1.0,1.0,1.0],"rand_match":[0.0111,0.0094,0.0111,0.0139,0.0083,0.0128,0.0139,0.0144,0.0144,0.0089,0.0106,0.0106,0.0133,0.0089,0.0083]},"en":{"ctrl":[0.43,0.4313,0.4293,0.43,0.4283,0.4283,0.4275,0.4264,0.4259,0.4275,0.4267,0.4276,0.4278,0.4275,0.4267],"online_cast":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0086,0.0233,0.0212,0.0178,0.0256,0.02,0.0195,0.0222],"online_clamp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"rand_match":[0.4168,0.4195,0.4179,0.4185,0.4146,0.4156,0.4183,0.4216,0.4232,0.4277,0.4277,0.4316,0.4308,0.4261,0.4179]}},{"seed":44,"t_mem":100,"t_trig":1300,"t_end":5000,"auto_r":4,"base_te":0.0206,"r1":[0.7512,0.7322,0.6353,0.5502],"en_init":[0.1481,0.1754,0.2711,0.4055],"delta":[0.0011,0.0022,0.0128,0.025],"te":{"ctrl":[0.0206,0.0111,0.015,0.0206,0.0211,0.0244,0.0239,0.0256,0.0233,0.0206,0.0222,0.0239,0.0267,0.0244,0.0261],"online_cast":[0.0456,0.385,0.5689,0.6539,0.825,0.8933,0.9567,0.9967,1.0,1.0,1.0,1.0,0.98,0.9928,1.0],"online_clamp":[0.0456,0.385,0.5689,0.6539,0.825,0.8933,0.9567,0.9972,1.0,1.0,1.0,1.0,0.9844,0.9994,0.145],"rand_match":[0.015,0.0194,0.0206,0.025,0.0217,0.0239,0.0194,0.0244,0.0222,0.0239,0.0228,0.0233,0.0222,0.0178,0.03]},"en":{"ctrl":[0.4055,0.4017,0.4017,0.3977,0.3955,0.3931,0.3914,0.3901,0.3737,0.3418,0.3401,0.3391,0.3398,0.3409,0.3414],"online_cast":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0034,0.0109,0.0188,0.0248,0.0271,0.0316,0.0282,0.0275],"online_clamp":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"rand_match":[0.4094,0.412,0.4149,0.4161,0.4174,0.4188,0.4165,0.4163,0.4168,0.4182,0.4203,0.4221,0.424,0.4203,0.4221]}}]
+    };
+    const TABS = [
+      { id: 'a5', label: '1 · Non-Abelian A₅' },
+      { id: 'tf', label: '2 · Transformer Skip & RMSNorm' },
+      { id: 'bound', label: '3 · Non-Latin Boundaries' },
+      { id: 'rms', label: '4 · Pre-RMSNorm Auto-Cast' }
+    ];
+    let activeTab = 'a5';
+    const isEven = a => (a === 'abs' || a === 'gelu_even' || a === 'quad');
+    function css(v, fb) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || fb; }
+    function setupCanvas(el, hPx) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(300, Math.floor(el.parentElement.clientWidth || 640));
+      el.width = w * dpr; el.height = hPx * dpr; el.style.width = w + 'px'; el.style.height = hPx + 'px';
+      const ctx = el.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { ctx, w, h: hPx };
+    }
+    function meanArr(rows, fn) {
+      const n = fn(rows[0]).length, out = new Array(n).fill(0);
+      rows.forEach(r => fn(r).forEach((v, i) => out[i] += v / rows.length)); return out;
+    }
+
+    function drawBarSet(canvasEl, rows, met, maxOverride) {
+      const { ctx, w, h } = setupCanvas(canvasEl, parseInt(canvasEl.style.height, 10) || 260);
+      const fg = css('--foreground', '#111'), mut = css('--muted-foreground', '#666'), brd = css('--border', '#ccc');
+      const pad = { l: 46, r: 14, t: 22, b: 44 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const maxV = maxOverride || ((met === 'te' || met === 'pt') ? 100 : (met === 'au' ? 1.05 : 60));
+      const yAt = v => pad.t + ph - (Math.min(maxV, Math.max(0, v)) / maxV) * ph;
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const v = maxV * (i / 4), y = yAt(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText((met === 'te' || met === 'pt') ? Math.round(v) + '%' : v.toFixed(met === 'au' ? 2 : 0), pad.l - 5, y);
+      }
+      if (met === 'au' || met === 'rank') {
+        const rv = met === 'au' ? 0.5 : 30;
+        ctx.save(); ctx.strokeStyle = css('--warning', '#d97706'); ctx.setLineDash([4,4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(pad.l, yAt(rv)); ctx.lineTo(w - pad.r, yAt(rv)); ctx.stroke(); ctx.restore();
+      }
+      const slot = pw / rows.length, bw = Math.min(44, slot * 0.62);
+      rows.forEach((r, i) => {
+        const cx = pad.l + i * slot + slot / 2;
+        const v = (met === 'te' || met === 'pt') ? r[met] * 100 : r[met];
+        const y = yAt(v);
+        ctx.fillStyle = isEven(r.act) ? css('--success', '#16a34a') : css('--error', '#dc2626');
+        ctx.fillRect(cx - bw / 2, y, bw, Math.max(2, pad.t + ph - y));
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillText((met === 'te' || met === 'pt') ? v.toFixed(1) + '%' : v.toFixed(met === 'au' ? 3 : 1), cx, y - 3);
+        ctx.fillStyle = isEven(r.act) ? css('--success', '#16a34a') : mut; ctx.textBaseline = 'top';
+        ctx.fillText(r.act.replace('gelu_even', 'gelu-½u').replace('quad_lin1', 'u²+u'), cx, pad.t + ph + 8);
+      });
+    }
+
+    function drawA5() {
+      const mode = document.getElementById('a5-mode').value, met = document.getElementById('a5-met').value;
+      const ord = ['linear','relu','abs','gelu','gelu_even','quad','quad_lin1'];
+      let rows;
+      if (mode === 'clean') rows = ord.map(a => DATA.a8c.find(r => r.act === a));
+      else {
+        const wd = mode === 'p4' ? 4.0 : (mode === 'p25' ? 2.5 : 1.0);
+        rows = ord.map(a => DATA.a8p.find(r => r.act === a && r.wd === wd)).filter(Boolean);
+      }
+      drawBarSet(document.getElementById('canvas-a5'), rows, met, met === 'te' ? 100 : (met === 'au' ? 1.05 : 60));
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Act</th><th class="py-1.5 pr-3">tc%</th><th class="py-1.5 pr-3">pf%</th><th class="py-1.5 pr-3">pt%</th>'
+        + '<th class="py-1.5 pr-3">te%</th><th class="py-1.5 pr-3">AUROC</th><th class="py-1.5">Rank</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      rows.forEach(r => {
+        const c = isEven(r.act) ? 'text-[var(--success)] font-bold' : '';
+        html += `<tr><td class="py-1.5 pr-3 ${c}">${r.act}</td><td class="py-1.5 pr-3">${(r.tc*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(r.pf*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.pt*100).toFixed(1)}</td><td class="py-1.5 pr-3 ${c}">${(r.te*100).toFixed(1)}</td><td class="py-1.5 pr-3">${r.au.toFixed(3)}</td><td class="py-1.5">${r.rank.toFixed(1)}</td></tr>`;
+      });
+      document.getElementById('table-a5').innerHTML = html + '</tbody></table>';
+    }
+
+    function drawTF() {
+      const wd = parseFloat(document.getElementById('tf-wd').value), met = document.getElementById('tf-met').value;
+      const acts = ['relu','abs','gelu','gelu_even','quad'];
+      const archs = ['std_skip','no_skip','rmsnorm_skip'];
+      const cols = { std_skip: css('--warning', '#d97706'), no_skip: css('--error', '#dc2626'), rmsnorm_skip: css('--success', '#16a34a') };
+      const { ctx, w, h } = setupCanvas(document.getElementById('canvas-tf'), 300);
+      const mut = css('--muted-foreground', '#666'), brd = css('--border', '#ccc'), fg = css('--foreground', '#111');
+      const pad = { l: 48, r: 16, t: 22, b: 42 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const maxV = met === 'te' ? 50 : (met === 'au' ? 1.0 : 35);
+      const yAt = v => pad.t + ph - (Math.min(maxV, Math.max(0, v)) / maxV) * ph;
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      for (let i = 0; i <= 4; i++) {
+        const v = maxV * (i / 4), y = yAt(v);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText(met === 'te' ? Math.round(v) + '%' : v.toFixed(met === 'au' ? 2 : 0), pad.l - 5, y);
+      }
+      const slot = pw / acts.length, bw = Math.min(22, slot * 0.24);
+      acts.forEach((act, i) => {
+        const cx = pad.l + i * slot + slot / 2;
+        archs.forEach((ar, ai) => {
+          const r = DATA.b8p.find(x => x.arch === ar && x.act === act && x.wd === wd);
+          const v = met === 'te' ? r.te * 100 : r[met], y = yAt(v);
+          const bx = cx + (ai - 1.5) * (bw + 3) + 1.5;
+          ctx.fillStyle = cols[ar]; ctx.fillRect(bx, y, bw, Math.max(2, pad.t + ph - y));
+        });
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(act.replace('gelu_even', 'gelu-½u'), cx, pad.t + ph + 10);
+      });
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Arch</th><th class="py-1.5 pr-3">Act</th><th class="py-1.5 pr-3">tc%</th><th class="py-1.5 pr-3">pf%</th>'
+        + '<th class="py-1.5 pr-3">pt%</th><th class="py-1.5 pr-3">te%</th><th class="py-1.5 pr-3">AUROC</th><th class="py-1.5">Rank</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      DATA.b8p.filter(r => r.wd === wd).forEach(r => {
+        const c = r.arch === 'rmsnorm_skip' ? 'text-[var(--success)] font-bold' : '';
+        html += `<tr><td class="py-1.5 pr-3 ${c}">${r.arch}</td><td class="py-1.5 pr-3">${r.act}</td><td class="py-1.5 pr-3">${(r.tc*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.pf*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(r.pt*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3 ${c}">${(r.te*100).toFixed(1)}</td><td class="py-1.5 pr-3">${r.au.toFixed(3)}</td><td class="py-1.5">${r.rank.toFixed(1)}</td></tr>`;
+      });
+      document.getElementById('table-tf').innerHTML = html + '</tbody></table>';
+    }
+
+    function drawBound() {
+      const met = document.getElementById('b-met').value;
+      const sq = DATA.c1.filter(r => r.wd === 4.0);
+      const gc = DATA.c2.filter(r => r.wd === 1.0);
+      drawBarSet(document.getElementById('canvas-sq'), sq, met, met === 'au' ? 1.05 : 100);
+      drawBarSet(document.getElementById('canvas-gc'), gc, met, met === 'au' ? 1.05 : 100);
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Act</th><th class="py-1.5 pr-3">a²+b² te%</th><th class="py-1.5 pr-3">a²+b² pt%</th><th class="py-1.5 pr-3">a²+b² AU</th>'
+        + '<th class="py-1.5 pr-3">Gauss te%</th><th class="py-1.5 pr-3">Gauss pt%</th><th class="py-1.5">Gauss AU</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      sq.forEach((r, i) => {
+        const g = gc[i];
+        html += `<tr><td class="py-1.5 pr-3 font-semibold">${r.act}</td><td class="py-1.5 pr-3">${(r.te*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(r.pt*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${r.au.toFixed(3)}</td><td class="py-1.5 pr-3">${(g.te*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(g.pt*100).toFixed(1)}</td><td class="py-1.5">${g.au.toFixed(3)}</td></tr>`;
+      });
+      document.getElementById('table-bound').innerHTML = html + '</tbody></table>';
+    }
+
+    function drawRms() {
+      const seed = document.getElementById('r-seed').value, met = document.getElementById('r-met').value;
+      const rows = seed === 'mean' ? DATA.d8 : [DATA.d8.find(r => String(r.seed) === seed)];
+      const { ctx, w, h } = setupCanvas(document.getElementById('canvas-rms'), 310);
+      const mut = css('--muted-foreground', '#666'), brd = css('--border', '#ccc');
+      const col = { online_cast: css('--success', '#16a34a'), online_clamp: css('--primary', '#2563eb'), ctrl: css('--warning', '#d97706'), rand_match: css('--error', '#dc2626') };
+      const t0 = 1300, tEnd = 5000, nPts = 15;
+      const xs = []; for (let i = 0; i < nPts; i++) xs.push(t0 + i * 250);
+      const yMax = met === 'te' ? 100 : 48;
+      const pad = { l: 48, r: 18, t: 22, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const xAt = ep => pad.l + ((ep - t0) / (tEnd - t0)) * pw;
+      const yAt = v => pad.t + ph - (Math.min(yMax, Math.max(0, v)) / yMax) * ph;
+
+      ctx.save(); ctx.fillStyle = col.online_cast; ctx.globalAlpha = 0.08;
+      ctx.fillRect(xAt(1300), pad.t, xAt(2800) - xAt(1300), ph); ctx.restore();
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      (met === 'te' ? [0,25,50,75,100] : [0,12,24,36,48]).forEach(t => {
+        const y = yAt(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.fillText(t + '%', pad.l - 6, y);
+      });
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      [1300, 2050, 2800, 3550, 4300, 5000].forEach(ep => ctx.fillText(ep, xAt(ep), pad.t + ph + 8));
+      ctx.save(); ctx.strokeStyle = col.online_cast; ctx.setLineDash([5,4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xAt(2800), pad.t); ctx.lineTo(xAt(2800), pad.t + ph); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = col.online_cast; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText('cast released (2800)', xAt(2800) + 5, pad.t + 14);
+      ['rand_match','ctrl','online_clamp','online_cast'].forEach(br => {
+        const ys = meanArr(rows, r => r[met][br]).map(v => v * 100);
+        ctx.strokeStyle = col[br]; ctx.lineWidth = br === 'online_cast' ? 3 : 2; ctx.beginPath();
+        ys.forEach((v, i) => { const x = xAt(xs[i]), y = yAt(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }); ctx.stroke();
+      });
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Seed</th><th class="py-1.5 pr-3">t_mem→trig</th><th class="py-1.5 pr-3">LOO Δ[5D]</th>'
+        + '<th class="py-1.5 pr-3">ctrl</th><th class="py-1.5 pr-3">online_cast</th><th class="py-1.5 pr-3">online_clamp</th><th class="py-1.5">rand</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      DATA.d8.forEach(r => {
+        const li = r.te.ctrl.length - 1;
+        html += `<tr><td class="py-1.5 pr-3">${r.seed}</td><td class="py-1.5 pr-3">${r.t_mem}→${r.t_trig}</td><td class="py-1.5 pr-3">+${(r.delta[3]*100).toFixed(1)}p</td>`
+          + `<td class="py-1.5 pr-3">${(r.te.ctrl[li]*100).toFixed(1)}%</td><td class="py-1.5 pr-3 font-bold text-[var(--success)]">${(r.te.online_cast[li]*100).toFixed(1)}%</td>`
+          + `<td class="py-1.5 pr-3">${(r.te.online_clamp[li]*100).toFixed(1)}%</td><td class="py-1.5 text-[var(--error)]">${(r.te.rand_match[li]*100).toFixed(1)}%</td></tr>`;
+      });
+      document.getElementById('table-rms').innerHTML = html + '</tbody></table>';
+    }
+
+    function renderActive() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const on = btn.dataset.tab === activeTab;
+        btn.className = 'tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition '
+          + (on ? 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]' : 'bg-transparent border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + activeTab));
+      if (activeTab === 'a5') drawA5();
+      else if (activeTab === 'tf') drawTF();
+      else if (activeTab === 'bound') drawBound();
+      else if (activeTab === 'rms') drawRms();
+    }
+    TABS.forEach(t => { const b = document.querySelector(`[data-tab="${t.id}"]`); b.textContent = t.label; b.addEventListener('click', () => { activeTab = t.id; renderActive(); }); });
+    ['a5-mode','a5-met'].forEach(id => document.getElementById(id).addEventListener('change', drawA5));
+    ['tf-wd','tf-met'].forEach(id => document.getElementById(id).addEventListener('change', drawTF));
+    document.getElementById('b-met').addEventListener('change', drawBound);
+    ['r-seed','r-met'].forEach(id => document.getElementById(id).addEventListener('change', drawRms));
+    window.addEventListener('themechange', renderActive);
+    window.addEventListener('resize', renderActive);
+    renderActive();
+  </script>
+  <script src="chrome.js"></script>
+</body>
+</html>

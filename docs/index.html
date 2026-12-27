@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">11 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">750+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">9 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">12 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">1,000+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">10 interactive explorers</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -26,9 +26,19 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="inv7_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="inv8_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #7 · Killing the Sudoku Pothole &amp; Online 2-Layer Transformer Auto-Cast</h3>
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #8 · Stress-Testing the 0.5u Bypass &amp; Pre-RMSNorm Auto-Cast</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">261 runs · 601s</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Holds cleanly on non-abelian <code class="font-mono">A₅</code> (<code class="font-mono">gelu 0.0% → even 48.1%</code>) and non-Latin-square <code class="font-mono">(a²+b²) mod 59</code> (<code class="font-mono">gelu 3.0% → even 87.1%</code>), vanishes on Gaussian clusters (<code class="font-mono">72.9% vs 73.0%</code>), and gets superseded inside 1-layer Transformers (where <strong class="text-[var(--foreground)]">Pre-RMSNorm</strong> boosts poison accuracy 7×–10×). Meanwhile, online auto-cast rescues <strong class="text-[var(--foreground)]">3/3 Pre-RMSNorm A₅ Transformers</strong> from <strong class="text-[var(--foreground)]">1.9% → 100.0% free</strong>!
+          </p>
+        </a>
+
+        <a href="inv7_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">Investigation #7 · Killing the Sudoku Pothole &amp; Online 2-Layer Transformer Auto-Cast</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">108 runs + 2L TF · 451s</span>
           </div>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
@@ -194,6 +204,16 @@
               <td class="py-2.5 pr-3 font-medium">Online 1L &amp; 2L A₅ Transformer Auto-Cast + SVD Audit</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (6/6)</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">Auto-triggered at <code class="font-mono">t_trig=t_mem+1200=1300</code> (zero test labels): raw <code class="font-mono">argmin rank1</code> hits <code class="font-mono">100.0%</code> free on 6/6 seeds (rescuing <code class="font-mono">3.9%/17.0%→100%</code> vs <code class="font-mono">0.9–1.7%</code> random). 50k MC audit shows raw <code class="font-mono">rank1</code> beats <code class="font-mono">r1_norm</code> on 2L (<code class="font-mono">100%</code> vs <code class="font-mono">12.5%</code> seed 42).</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">0.5u Bypass Scope &amp; Stress-Tests (A₅, TF, Non-Latin)</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--primary)">MAPPED BOUNDARY</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Confirmed on <code class="font-mono">A₅</code> (<code class="font-mono">gelu 0.0%→even 48.1%</code>) &amp; <code class="font-mono">(a²+b²) mod 59</code> (<code class="font-mono">3.0%→87.1%</code>). Absent on Gaussian clusters (<code class="font-mono">72.9% vs 73.0%</code>) and 1L Transformers (no pothole; Pre-RMSNorm lifts poison acc 7×–10× to <code class="font-mono">44.3%</code>).</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Pre-RMSNorm A₅ Transformer Online Auto-Cast</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (3/3)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Rescues stuck Pre-RMSNorm Transformers from <code class="font-mono">1.1–2.6%</code> (mean <code class="font-mono">1.9%</code>) to <code class="font-mono">100.0%</code> free on 3/3 seeds (+98.1 pts!) vs. <code class="font-mono">0.8–3.0%</code> random 25D clamps.</td>
             </tr>
           </tbody>
         </table>

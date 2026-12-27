@@ -2,7 +2,7 @@
 
 **A zero-dependency C11 microscope for grokking** — exploring how tiny neural networks transition from memorizing flashcards to discovering Fourier wave circuits, non-commutative $S_5$ permutation algebra, and self-denoising label-noise detection.
 
-No PyTorch, no Python runtime, no GPU required. Eleven self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~750+ runs) in minutes on a laptop.
+No PyTorch, no Python runtime, no GPU required. Twelve self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~1,000+ runs) in minutes on a laptop.
 
 ---
 
@@ -12,7 +12,8 @@ Browse the interactive visualizations directly (or enable GitHub Pages at **Sett
 
 | Explorer | Runs | What It Shows |
 | --- | ---: | --- |
-| [**`docs/inv7_explorer.html`**](docs/inv7_explorer.html) | 114+ | **New (Investigation #7).** Double dissociation of the `0.5u` linear bypass (killing the Sudoku pothole: `|u| → 79.7%`, `GELU−0.5u → 92.1%`, `u²+u → 0.5%`), online-triggered 1L & 2L $A_5$ Transformer auto-cast (`6/6` hit `100%` free), and 50k MC random-matrix SVD audit. |
+| [**`docs/inv8_explorer.html`**](docs/inv8_explorer.html) | 261 | **New (Investigation #8).** Stress-testing the `0.5u` bypass on non-abelian $A_5$, 1L Transformers (skip & Pre-RMSNorm), `(a²+b²) mod 59`, and Gaussian clusters — plus Pre-RMSNorm $A_5$ online auto-cast (`1.9% → 100.0%` on 3/3 seeds!). |
+| [`docs/inv7_explorer.html`](docs/inv7_explorer.html) | 114+ | Double dissociation of the `0.5u` linear bypass (killing the Sudoku pothole: `|u| → 79.7%`, `GELU−0.5u → 92.1%`, `u²+u → 0.5%`), online-triggered 1L & 2L $A_5$ Transformer auto-cast (`6/6` hit `100%` free), and 50k MC random-matrix SVD audit. |
 | [`docs/inv6_explorer.html`](docs/inv6_explorer.html) | 30+ | Label-free SVD auto-cast on a real 1-layer 4-head causal Transformer ($A_5$ & $S_5$, `6/6` picks, `100%` released $A_5$, `2/3` `100%` on $S_5$) + cracking the `AUROC=0.305` / `test=0.09%` Latin-square negative margin hole. |
 | [`docs/inv5_explorer.html`](docs/inv5_explorer.html) | 102+ | Label-free SVD auto-cast (`9/9` seeds across 2-layer & 1-layer $S_5$/$A_5$ MLPs, `99–100%` released) + isolating the ReLU poison trap across `GELU`, `SGD+Mom+L2`, and low-LR AdamW. |
 | [`docs/irrep_surgery_explorer.html`](docs/irrep_surgery_explorer.html) | 3–5 seeds | $S_5$ temporary casts (`99.2%` free), causal controls (`Random 36D: 5.8%` vs. `Both 5D: 100.0%`), weight-only `rank1` prediction, and simple icosahedral group $A_5$ universality (`69.6% → 100.0%`). |
@@ -50,6 +51,8 @@ Every eye-catching claim was then **stress-tested across multiple seeds and cont
 | Inverted `AUROC = 0.305` / `0.09%` test anomaly | **Solved** | **Latin-square negative margin hole.** In `a+b mod 59`, holding out `(a,b)` leaves zero positives for `a+b` in row `a` and col `b`, forcing heavily regularized additive readouts to carve a notch strictly at `d=0` (`te_zg = -0.57` identical to `po_tzg = -0.57`; clean `eta=0` still gets `te=0.00%, rank=39.5`, `d=0` at `-0.406` vs. `d≠0` at `+0.007`). Meanwhile, wrong labels collide with clean row/col neighbors (+0.70 expected votes), yielding `pf = 48.5% > 2× tc = 23.4%`. Survives `2a+3b`, symmetric twins, inclusive poison, and `ReLU+SGD`; vanishes completely at `100%` poison (`te=1.78%, rank=29.5, AUROC=0.500`). |
 | `0.5u` linear bypass double dissociation | **Confirmed (108 runs)** | **Overturns “only `z²` rebels.”** Removing the hidden linear term `0.5u` turns `ReLU` (`|u|`: `pt=57.7%, te=79.7%, AU=0.993` at `wd=5.0`) and `GELU` (`GELU−0.5u`: `pt=86.7%, te=92.1%, AU=0.998` at `wd=3.0`) into full self-denoising rebels! Adding `u`/`2u` to `Quad` (`u²+u`, `u²+2u`) kills rebellion to `0.0%` at every `wd ∈ {1..5}` and re-digs the Sudoku pothole (`te=0.5%/0.2%, rank=36.5/39.4, AU=0.313/0.295` at `wd=4–5`). |
 | Online 1L & 2L $A_5$ Transformer auto-cast & SVD audit | **Confirmed (6/6)** | Zero manual `t_check`: online trigger `t_trig = t_mem + 1200 = 1300` (from training acc `≥99%` alone) hits **`100.0%` free on 6/6 seeds** across 1-layer (rescuing `3.9%→100%`) and 2-layer (rescuing `17.0%→100%`) $A_5$ Transformers vs. `0.9–1.7%` random clamps. A 50k MC random-matrix baseline (`d5=0.5460, d6=0.4798`) reveals raw `argmin rank1` naturally favors larger-dimension redundant blocks—beating normalized `r1_norm` on 2L seed 42 (`100.0%` vs. `12.5%` after clamping `IcosB 3D`). |
+| `0.5u` bypass stress-tests ($A_5$, Transformers, non-Latin) | **Boundary mapped** | **Confirmed** on non-abelian $A_5$ (`gelu 0.0%` / `AU 0.264` → `gelu_even 48.1%` / `AU 0.936`; `quad 46.2% → quad_lin1 0.1%`) and non-Latin-square `(a²+b²) mod 59` (`gelu 3.0% → even 87.1%`, `relu 33.0% → abs 88.3%`, no pothole). **Absent** on dense Gaussian clusters (`relu 72.9% vs abs 73.0%`) and 1L Transformers (attention breaks the additive shortcut; Pre-RMSNorm boosts poisoned acc 7×–10× to `44.3%`). |
+| Pre-RMSNorm $A_5$ Transformer online auto-cast | **Confirmed (3/3)** | Modern 12-tensor Pre-RMSNorm Transformer (`lr=0.001, wd=1.0`, `t_trig=1300`): untreated `ctrl` stuck at `1.1–2.6%` (`mean 1.9%`), random 25D clamps at `0.8–3.0%`, released `online_cast` hits **`100.0%` on 3/3 seeds** (**+98.1 pts!**). |
 
 ---
 
@@ -70,8 +73,9 @@ grokscope/
 │   ├── irrep_surgery.c       # S_5 casts, causal controls, weight-only SVD, & A_5 Schur-split transfer
 │   ├── auto_curriculum_sgd.c # 2-layer MLP label-free auto-cast + GELU / SGD+L2 / low-LR poison tests
 │   ├── transformer_and_inversion.c # 1-layer 4-head Transformer auto-cast + AUROC-inversion autopsy
-│   └── online_cast_and_pothole.c # Online 1L/2L Transformer auto-cast, MC SVD audit, 0.5u bypass sweep
-├── data/                     # All 11 verified raw JSON outputs (~363 KB total)
+│   ├── online_cast_and_pothole.c # Online 1L/2L Transformer auto-cast, MC SVD audit, 0.5u bypass sweep
+│   └── bypass_stress_test.c  # A_5/Transformer/Pre-RMSNorm/non-Latin stress-test of 0.5u bypass + RMSNorm cast
+├── data/                     # All 12 verified raw JSON outputs (~412 KB total)
 └── docs/                     # Standalone browser-ready interactive explorers (GitHub Pages root)
 ```
 
@@ -102,6 +106,7 @@ make run-irrep-surgery
 make run-inv5
 make run-inv6
 make run-inv7
+make run-inv8
 
 # Or reproduce everything sequentially
 make run-all
