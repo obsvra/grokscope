@@ -10,10 +10,10 @@ else
 endif
 
 BUILD_DIR := build
-PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery auto_curriculum_sgd transformer_and_inversion online_cast_and_pothole bypass_stress_test modern_mlp_rmsnorm_cast
+PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery auto_curriculum_sgd transformer_and_inversion online_cast_and_pothole bypass_stress_test modern_mlp_rmsnorm_cast rmsnorm_and_blind_schur
 BINS  := $(addprefix $(BUILD_DIR)/,$(PROGS))
 
-.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-inv9 run-all
+.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-inv9 run-inv10 run-all
 
 all: $(BINS)
 
@@ -30,6 +30,7 @@ clean:
 check: all
 	./$(BUILD_DIR)/poison --calibrate
 	./$(BUILD_DIR)/bottleneck --calibrate
+	./$(BUILD_DIR)/rmsnorm_and_blind_schur --check
 
 # Exact reproduction targets (writes JSON outputs into data/)
 run-baseline: $(BUILD_DIR)/grokking
@@ -71,4 +72,7 @@ run-inv8: $(BUILD_DIR)/bypass_stress_test
 run-inv9: $(BUILD_DIR)/modern_mlp_rmsnorm_cast
 	cd data && ../$(BUILD_DIR)/modern_mlp_rmsnorm_cast --run-all 2.0
 
-run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-inv9
+run-inv10: $(BUILD_DIR)/rmsnorm_and_blind_schur
+	cd data && ../$(BUILD_DIR)/rmsnorm_and_blind_schur
+
+run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-inv9 run-inv10

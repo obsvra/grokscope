@@ -2,20 +2,21 @@
 
 **A zero-dependency C11 microscope for grokking** — exploring how tiny neural networks transition from memorizing flashcards to discovering Fourier wave circuits, non-commutative $S_5$ permutation algebra, and self-denoising label-noise detection.
 
-No PyTorch, no Python runtime, no GPU required. Thirteen self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~1,150+ runs) in minutes on a laptop.
+No PyTorch, no Python runtime, no GPU required. Fourteen self-contained C11 programs with Apple Accelerate / OpenBLAS, deterministic PRNG seeds (`xoshiro256**`), and built-in mathematical self-checks reproduce the entire lab (~1,220+ runs) in minutes on a laptop.
 
 ---
 
 ## Synthesis Paper & Interactive Explorers (`docs/`)
 
-- **Full Technical Report:** [**`PAPER.md`**](PAPER.md) — publication-style synthesis across all 13 C11 programs and 1,150+ verified runs (methods, `0.5u` linear bypass boundaries, cross-architecture cast tables, and 5 honestly refuted hypotheses).
+- **Full Technical Report:** [**`PAPER.md`**](PAPER.md) — publication-style synthesis across all 14 C11 programs and 1,220+ verified runs (methods, `0.5u` linear bypass boundaries, Pre-RMSNorm autopsy, temporal Otsu rescue, zero-group-theory Schur auto-cast, and 5 honestly refuted hypotheses).
 - **Visual Synthesis Page:** [**`docs/paper.html`**](docs/paper.html) — interactive charts summarizing both surviving pillars and every mapped boundary.
 
 Browse the interactive visualizations directly (or enable GitHub Pages at **Settings → Pages → `main` / `/docs`**):
 
 | Explorer | Runs | What It Shows |
 | --- | ---: | --- |
-| [**`docs/inv9_explorer.html`**](docs/inv9_explorer.html) | 162 | **New (Investigation #9).** Modern gated MLPs (`Bilinear 73.2%`, `SwiGLU 37.2%`, `GEGLU 28.3%`), 2-layer deep MLPs (`gelu_even 37.7%` vs. `gelu 12.9%`), 8k-ep Pre-RMSNorm TF sweep & honest blind Otsu limit (`AU 0.67–0.83` starves retrain), and basis-free `W_E` SVD cast (`2.2–2.3%`, overlap `0.42`) vs. Peter-Weyl (`100.0%` on 3/3). |
+| [**`docs/inv10_explorer.html`**](docs/inv10_explorer.html) | 111 | **New (Investigation #10).** Solves both open puzzles: `Pre-RMSNorm` surgical autopsy (`post_rms 51.5%`, `mlp_norm_only 49.9%`, uniform `ln(3)` attention), temporal + 60%-floored Otsu (`AU 0.78→0.94`, `12.6%→68.8%`), blind Schur discovery audit ($A_5$/$S_5$ percolation + noise limit), and zero-group-theory auto-cast (`100.0%` free on 3/3 seeds!). |
+| [`docs/inv9_explorer.html`](docs/inv9_explorer.html) | 162 | Modern gated MLPs (`Bilinear 73.2%`, `SwiGLU 37.2%`, `GEGLU 28.3%`), 2-layer deep MLPs (`gelu_even 37.7%` vs. `gelu 12.9%`), 8k-ep Pre-RMSNorm TF sweep & honest blind Otsu limit (`AU 0.67–0.83` starves retrain), and basis-free `W_E` SVD cast (`2.2–2.3%`, overlap `0.42`) vs. Peter-Weyl (`100.0%` on 3/3). |
 | [`docs/inv8_explorer.html`](docs/inv8_explorer.html) | 261 | Stress-testing the `0.5u` bypass on non-abelian $A_5$, 1L Transformers (skip & Pre-RMSNorm), `(a²+b²) mod 59`, and Gaussian clusters — plus Pre-RMSNorm $A_5$ online auto-cast (`1.9% → 100.0%` on 3/3 seeds!). |
 | [`docs/inv7_explorer.html`](docs/inv7_explorer.html) | 114+ | Double dissociation of the `0.5u` linear bypass (killing the Sudoku pothole: `|u| → 79.7%`, `GELU−0.5u → 92.1%`, `u²+u → 0.5%`), online-triggered 1L & 2L $A_5$ Transformer auto-cast (`6/6` hit `100%` free), and 50k MC random-matrix SVD audit. |
 | [`docs/inv6_explorer.html`](docs/inv6_explorer.html) | 30+ | Label-free SVD auto-cast on a real 1-layer 4-head causal Transformer ($A_5$ & $S_5$, `6/6` picks, `100%` released $A_5$, `2/3` `100%` on $S_5$) + cracking the `AUROC=0.305` / `test=0.09%` Latin-square negative margin hole. |
@@ -59,7 +60,10 @@ Every eye-catching claim was then **stress-tested across multiple seeds and cont
 | Pre-RMSNorm $A_5$ Transformer online auto-cast | **Confirmed (3/3)** | Modern 12-tensor Pre-RMSNorm Transformer (`lr=0.001, wd=1.0`, `t_trig=1300`): untreated `ctrl` stuck at `1.1–2.6%` (`mean 1.9%`), random 25D clamps at `0.8–3.0%`, released `online_cast` hits **`100.0%` on 3/3 seeds** (**+98.1 pts!**). |
 | Gated MLPs & 2-layer deep MLPs under poison | **Pothole erased** | Multiplicative gating breaks the `0.5u` shortcut: `Bilinear wd=4` hits **`73.2%`** (`pt=44.1%, AU=0.989`), `SwiGLU 37.2%` (`AU=0.948`), `GEGLU 28.3%` (`AU=0.915`). Depth also erases inversion; 2L `gelu_even` (`37.7%`) still triples `gelu` (`12.9%`). |
 | Pre-RMSNorm 1L TF (8k ep) & blind Otsu limit | **Honest limit** | At 8k ep, `Pre-RMSNorm` holds **`43.4%`** (`GELU wd=4`) and **`38.5%`** (`SwiGLU wd=1`) vs. `2.1–2.5%` no-norm. Blind Otsu at `AU=0.67–0.83` gets `80–94%` recall / `38–46%` precision, keeping only `31–48%` of data → retrain drops on 5/6 runs. |
-| Basis-free SVD cast vs. Peter-Weyl cast | **SVD fails (0/3)** | Ordinary `W_E` SVD aligns with `Sym(5D)` at pure chance (`0.40–0.44` vs. `25/59=0.424`). `svd_bot_cast` (`2.3%`) and `svd_top_cast` (`2.2%`) fail like `ctrl` (`1.9%`), proving exact Peter-Weyl irrep boundaries (`100.0%`, 3/3) are causally necessary. |
+| Basis-free SVD cast vs. Peter-Weyl cast | **SVD fails (0/3)** | Ordinary `W_E` SVD aligns with `Sym(5D)` at pure chance (`0.40–0.44` vs. `25/59=0.424`). `svd_bot_cast` (`2.3%`) and `svd_top_cast` (`2.2%`) fail like `ctrl` (`1.9%`), proving exact symmetry boundaries (`100.0%`, 3/3) are causally necessary. |
+| Pre-RMSNorm autopsy & coupled WD (Exp 10A) | **Solved** | Lift lives in **MLP-input norm** (`post_rms 51.5%, AU 0.909`; `mlp_norm_only 49.9%` vs. `attn_only 11.2%`, `no_norm 3.2%`), pinning attention entropy at exact uniform `ln(3)=1.099`. Fixed `γ=1` beats learned (`40.4% vs 29.3%`); both WD halves required (`invar_only 13.2%`, `out_only 17.2%`). |
+| Temporal + 60%-floored Otsu on Transformers (Exp 10B) | **Rescued** | Averaging `log10(loss)` across 21 checkpoints lifts `AUROC` from `0.747–0.798` → `0.929–0.949`. Adding a 60% keep floor boosts blind retrain to **`58.6%, 71.7%, 76.3%` (`mean 68.8%`)** vs. `42.7%` untreated & `12.6%` single-ckpt Otsu. |
+| Blind ratio-component Schur auto-cast (Exp 10C) | **Confirmed (3/3)** | Discovers exact Peter-Weyl blocks strictly from training triples (`A₅` `α≥0.40`, `S₅` `α≥0.30`; fragile at `η≥1%` noise). Zero-group-theory auto-cast hits **`100.0%` free on 3/3 seeds** (incl. s43's orthogonal `IcosA⊕Std=25D` block!) vs. `ctrl 24.1%` & `svd_bot 4.9%`. |
 
 ---
 
@@ -83,8 +87,9 @@ grokscope/
 │   ├── transformer_and_inversion.c # 1-layer 4-head Transformer auto-cast + AUROC-inversion autopsy
 │   ├── online_cast_and_pothole.c # Online 1L/2L Transformer auto-cast, MC SVD audit, 0.5u bypass sweep
 │   ├── bypass_stress_test.c  # A_5/Transformer/Pre-RMSNorm/non-Latin stress-test of 0.5u bypass + RMSNorm cast
-│   └── modern_mlp_rmsnorm_cast.c # Gated MLPs, 2L MLPs, 8k-ep Pre-RMSNorm TF + Otsu, & basis-free SVD vs Peter-Weyl
-├── data/                     # All 13 verified raw JSON outputs (~435 KB total)
+│   ├── modern_mlp_rmsnorm_cast.c # Gated MLPs, 2L MLPs, 8k-ep Pre-RMSNorm TF + Otsu, & basis-free SVD vs Peter-Weyl
+│   └── rmsnorm_and_blind_schur.c # Pre-RMSNorm autopsy, temporal+floored Otsu, & zero-group-theory Schur auto-cast
+├── data/                     # All 14 verified raw JSON outputs (~458 KB total)
 └── docs/                     # Standalone browser-ready interactive explorers (GitHub Pages root)
 ```
 
@@ -97,7 +102,7 @@ grokscope/
 - **Linux:** `gcc`/`clang`, `libopenblas-dev` (`sudo apt install libopenblas-dev`), and `pthreads`.
 
 ```bash
-# Compile all 13 binaries into build/
+# Compile all 14 binaries into build/
 make
 
 # Fast sanity check: compile + run startup self-checks & quick calibrations (does not touch data/)
@@ -117,6 +122,7 @@ make run-inv6
 make run-inv7
 make run-inv8
 make run-inv9
+make run-inv10
 
 # Or reproduce everything sequentially
 make run-all
@@ -126,12 +132,11 @@ Each binary verifies its own math invariants at startup via assertions (Parseval
 
 ---
 
-## Open Follow-Up Directions (Post-Investigation #9)
+## Open Follow-Up Directions (Post-Investigation #10)
 
-- **Unsupervised equivariant subspace discovery:** Exp 9C proved ordinary embedding SVD cannot replace exact Peter-Weyl irreps (`2.2–2.3%` vs. `100.0%`). Can a lightweight equivariance or gradient-covariance estimator recover complete redundant subspaces *without* knowing the group table in advance?
-- **Why Pre-RMSNorm lifts poisoned Transformer accuracy 7×–10×:** Dissect whether scale invariance, gradient balancing across residual branches, or attention-logit temperature drives the durable `43.4%` vs. `2.5%` gap at 8,000 epochs.
-- **Confidence-calibrated self-cleaning:** Blind 1D Otsu starved Transformers at `AUROC = 0.67–0.83` (keeping only `31–48%` of data). Does a coverage-floored or iterative multi-round filter preserve the grokking phase boundary?
-- **Scaling to deeper Transformers & non-algebraic noisy regimes:** Test whether temporary subspace casts or Pre-RMSNorm noise resilience persist at 4–6 layers, larger vocabularies, and realistic correlated label noise.
+- **Noise-robust blind symmetry discovery:** Exp 10C nailed clean $A_5$ (`α≥0.40`) and $S_5$ (`α≥0.30`), but naive union-find collapses into a single `[1, 59]` giant component at even `1%` label noise. Combining **Exp 10B's temporal-loss filter** with **Exp 10C's blind Schur discovery** (or spectral/RANSAC edge filtering) is the obvious next bridge!
+- **Multi-layer `post_rms` & uniform attention:** Does pinning early attention entropy near uniform `ln(L)` help noisy generalization in 2–4 layer Transformers, or does `post_rms` stop helping once depth handles token mixing?
+- **Auto-unmerging random Schur collisions:** On seed 43, a single random central operator merged `IcosA(9D) ⊕ Std(16D)` into a 25D block — intersecting 2–3 independent random central operators guarantees exact irreducible splits every time.
 
 ---
 

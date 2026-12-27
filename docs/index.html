@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">13 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">1,150+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">11 explorers + synthesis paper</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">14 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">1,220+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">12 explorers + synthesis paper</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -27,7 +27,7 @@
       <a href="paper.html" class="block bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-5 sm:p-6 space-y-2 hover:opacity-95 transition">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">Start Here · Complete Synthesis Paper</span>
-          <span class="text-xs font-mono px-2.5 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">13 programs · 1,150+ runs</span>
+          <span class="text-xs font-mono px-2.5 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">14 programs · 1,220+ runs</span>
         </div>
         <h2 class="text-lg sm:text-xl font-bold text-[var(--foreground)]">When Tiny Networks Rebel — and When They Need a Cast</h2>
         <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-4xl">
@@ -39,6 +39,16 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <a href="inv10_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #10 · Pre-RMSNorm Autopsy, Temporal Otsu &amp; Blind Schur Auto-Cast</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">111 runs · 647s</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Solves both open puzzles from <code class="font-mono">PAPER.md</code>: <strong class="text-[var(--foreground)]">MLP-input norm</strong> drives the noisy-TF lift (<code class="font-mono">post_rms 51.5%, AU 0.909</code>; <code class="font-mono">mlp_norm_only 49.9%</code> vs. <code class="font-mono">attn_only 11.2%</code>, pinning uniform <code class="font-mono">ln(3)=1.099</code> attention). <strong class="text-[var(--foreground)]">Temporal loss averaging + 60% floor</strong> rescues Transformer Otsu (<code class="font-mono">AU 0.78→0.94</code>, <code class="font-mono">12.6%→68.8%</code>). <strong class="text-[var(--foreground)]">Blind ratio-component Schur averaging</strong> discovers exact irreps from triples alone and hits <strong class="text-[var(--foreground)]">100.0% free on 3/3 seeds</strong> (even orthogonally via <code class="font-mono">IcosA ⊕ Std</code>!).
+          </p>
+        </a>
+
         <a href="inv9_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-base font-semibold text-[var(--foreground)]">Investigation #9 · Gated MLPs, Pre-RMSNorm TF Otsu &amp; Basis-Free SVD Cast</h3>
@@ -252,6 +262,21 @@
               <td class="py-2.5 pr-3 font-medium">Basis-Free SVD Cast vs. Peter-Weyl Cast</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--error)">SVD FAILS (0/3)</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">Ordinary <code class="font-mono">W_E</code> SVD overlaps <code class="font-mono">Sym(5D)</code> at random chance (<code class="font-mono">0.40–0.44</code> vs. <code class="font-mono">25/59=0.424</code>). <code class="font-mono">svd_bot 2.3%</code>, <code class="font-mono">svd_top 2.2%</code>, <code class="font-mono">ctrl 1.9%</code> vs. Peter-Weyl <code class="font-mono">100.0%</code> (3/3).</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Pre-RMSNorm Autopsy &amp; Coupled WD</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">SOLVED (10A)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Lift lives in <strong class="text-[var(--foreground)]">MLP-input norm</strong> (<code class="font-mono">post_rms 51.5%, AU 0.909</code>; <code class="font-mono">mlp_only 49.9%</code> vs. <code class="font-mono">attn_only 11.2%</code>, <code class="font-mono">no_norm 3.2%</code>), pinning attention at <code class="font-mono">ln(3)=1.099</code>. Fixed <code class="font-mono">γ=1</code> beats learned (<code class="font-mono">40.4% vs 29.3%</code>); both WD halves required (<code class="font-mono">13.2%/17.2%</code> alone).</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Temporal + Floored Otsu on Transformers</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">RESCUED (10B)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">21-ckpt <code class="font-mono">log10(loss)</code> averaging jumps <code class="font-mono">AUROC 0.78→0.94</code>. With 60% keep floor: <code class="font-mono">58.6%, 71.7%, 76.3%</code> (mean <strong class="text-[var(--foreground)]">68.8%</strong>) vs. <code class="font-mono">42.7%</code> untreated &amp; <code class="font-mono">12.6%</code> single-ckpt Otsu.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Blind Ratio-Component Schur Auto-Cast</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (3/3)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Zero group theory: recovers exact blocks on clean <code class="font-mono">A₅</code> (<code class="font-mono">α≥0.40</code>) &amp; <code class="font-mono">S₅</code> (<code class="font-mono">α≥0.30</code>); hits <strong class="text-[var(--foreground)]">100.0% free on 3/3 seeds</strong> (incl. s43 orthogonal <code class="font-mono">IcosA⊕Std=25D</code>!) vs. <code class="font-mono">ctrl 24.1%</code> &amp; <code class="font-mono">svd_bot 4.9%</code>. Fragile to ≥1% label noise.</td>
             </tr>
           </tbody>
         </table>
