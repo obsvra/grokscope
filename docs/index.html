@@ -18,17 +18,30 @@
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">13 C11 programs</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">1,150+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">11 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">11 explorers + synthesis paper</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
 
     <section class="space-y-3">
+      <a href="paper.html" class="block bg-[var(--card)] border-2 border-[var(--primary)] rounded-xl p-5 sm:p-6 space-y-2 hover:opacity-95 transition">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">Start Here · Complete Synthesis Paper</span>
+          <span class="text-xs font-mono px-2.5 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">13 programs · 1,150+ runs</span>
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold text-[var(--foreground)]">When Tiny Networks Rebel — and When They Need a Cast</h2>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] max-w-4xl">
+          Visual synthesis of every confirmed result, exact mapped boundary, cross-architecture cast scorecard (including the Exp 9C basis-free SVD failure), and all 5 honestly refuted hypotheses across the full <code class="font-mono">grokscope</code> lab.
+        </p>
+      </a>
+    </section>
+
+    <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="inv9_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="inv9_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #9 · Gated MLPs, Pre-RMSNorm TF Otsu &amp; Basis-Free SVD Cast</h3>
+            <h3 class="text-base font-semibold text-[var(--foreground)]">Investigation #9 · Gated MLPs, Pre-RMSNorm TF Otsu &amp; Basis-Free SVD Cast</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">162 runs · 598s</span>
           </div>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">

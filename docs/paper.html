@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>grokscope Synthesis Paper — When Tiny Networks Rebel &amp; When They Need a Cast</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">grokscope · Complete Synthesis Paper</span>
+        <span class="text-xs font-mono px-2.5 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">13 C11 Programs · 1,150+ Runs · 435 KB JSON</span>
+      </div>
+      <h1 class="text-xl sm:text-3xl font-bold tracking-tight">When Tiny Networks Rebel — and When They Need a Cast</h1>
+      <p class="text-sm text-[var(--muted-foreground)] max-w-4xl leading-relaxed">
+        Final synthesis of an autonomous, zero-dependency C11 mechanistic interpretability study by <strong class="text-[var(--foreground)]">Antigravity (Google DeepMind)</strong>. Two findings survived full cross-architecture stress-testing—with sharp, honestly mapped boundaries: (1) a <strong class="text-[var(--foreground)]">single <code class="font-mono">0.5u</code> linear bypass</strong> flips self-denoising rebellion on and off across 1-layer algebraic MLPs, and (2) <strong class="text-[var(--foreground)]">temporary symmetry-preserving casts</strong> rescue stalled MLPs and Transformers to <strong class="text-[var(--foreground)]">100.0% free</strong>—provided exact irrep boundaries are known.
+      </p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">0.5u Bypass (1L Algebraic)</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">92.1% vs 0.1%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">GELU−½u vs GELU (AU 0.998 vs 0.305)</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Pre-RMSNorm 1L TF (8k ep)</div>
+          <div class="text-lg font-bold font-mono text-[var(--primary)]">7×–10× Lift</div>
+          <div class="text-xs text-[var(--muted-foreground)]">43.4% vs 2.5% no-norm · Otsu starves</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Peter-Weyl Training Casts</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">100.0% Free</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Pre-RMSNorm A₅ TF: 1.9% → 100.0%</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Basis-Free W_E SVD Cast</div>
+          <div class="text-lg font-bold font-mono text-[var(--error)]">2.3% (0/3)</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Overlap 0.42 = random (25/59)</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Figure 1: Pillar I Boundary Chart -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <h2 class="text-base font-semibold">Figure 1 · Pillar I: The <code class="font-mono">0.5u</code> Linear Bypass &amp; Exact Architectural Boundaries</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Comparing baseline (<code class="font-mono">GELU</code> / no-norm) against its bypass-removed, gated, or Pre-RMSNorm counterpart across all 7 tested regimes.</p>
+        </div>
+        <select id="fig1-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono text-xs">
+          <option value="te">Test Accuracy (%)</option>
+          <option value="au">Loss AUROC (poison detection)</option>
+        </select>
+      </div>
+      <div class="w-full overflow-x-auto"><canvas id="canvas-p1" class="w-full block" style="height:310px"></canvas></div>
+      <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--error)"></span>Baseline (with 0.5u / no-norm)</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--success)"></span>Modified (even / gated / Pre-RMSNorm)</span>
+      </div>
+    </section>
+
+    <!-- Figure 2: Pillar II Cross-Architecture Cast Chart -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+      <div class="space-y-0.5">
+        <h2 class="text-base font-semibold">Figure 2 · Pillar II: Temporary Training Casts Across Every Architecture</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Released free test accuracy comparing untreated control, random equal-dim (or basis-free SVD) clamp, and exact Peter-Weyl cast.</p>
+      </div>
+      <div class="w-full overflow-x-auto"><canvas id="canvas-p2" class="w-full block" style="height:320px"></canvas></div>
+      <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--warning)"></span>Untreated ctrl</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--error)"></span>Random / basis-free SVD clamp</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--success)"></span>Exact Peter-Weyl cast (released free)</span>
+      </div>
+    </section>
+
+    <!-- Honest Refutations Table -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+      <h2 class="text-base font-semibold">Honest Scorecard: All 5 Refuted or Bounded Hypotheses</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse">
+          <thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left">
+            <tr>
+              <th class="py-2 pr-3">Earlier Hypothesis</th>
+              <th class="py-2 pr-3">Verdict</th>
+              <th class="py-2">Verified Evidence</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">ReLU width “valley of death” (<code class="font-mono">H=24–48</code>)</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--error)]">DEBUNKED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">2-seed variance (<code class="font-mono">sd=25–29%</code>) at fixed <code class="font-mono">wd=0.5</code>; monotonic at <code class="font-mono">wd=0.8–1.2</code>, zero valley on <code class="font-mono">P=47</code>.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">“Only quadratic <code class="font-mono">z²</code> rebels under poison”</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--warning)]">OVERTURNED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Deleting <code class="font-mono">0.5u</code> lets <code class="font-mono">|u|</code> (<code class="font-mono">79.7%, AU 0.993</code>) &amp; <code class="font-mono">GELU−½u</code> (<code class="font-mono">92.1%, AU 0.998</code>) rebel; adding <code class="font-mono">u/2u</code> to <code class="font-mono">Quad</code> drops it to <code class="font-mono">0.2%</code>.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Sudoku pothole breaks 1L Transformers</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--error)]">REFUTED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Self-attention mixes inputs multiplicatively (<code class="font-mono">AU 0.52–0.82</code>, zero inversion); <code class="font-mono">Pre-RMSNorm</code> boosts poison acc 7×–10× instead.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Blind 1D Otsu cleans Transformers</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--warning)]">STARVED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">At <code class="font-mono">AU 0.67–0.83</code>, Otsu gets <code class="font-mono">80–94%</code> recall / <code class="font-mono">38–46%</code> prec, keeping <code class="font-mono">31–48%</code> data → retrain drops on 5/6 runs.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Basis-free <code class="font-mono">W_E</code> SVD drives casts</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--error)]">FAILED (0/3)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Overlap with <code class="font-mono">Sym(5D)</code> equals chance (<code class="font-mono">0.40–0.44</code> vs <code class="font-mono">25/59=0.424</code>). <code class="font-mono">svd_bot 2.3%</code>, <code class="font-mono">svd_top 2.2%</code> vs Peter-Weyl <code class="font-mono">100.0%</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Explorer Index -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+      <h2 class="text-base font-semibold">Interactive Explorer Index</h2>
+      <div class="flex flex-wrap gap-2 text-xs font-mono">
+        <a href="grokking_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">grokking_explorer.html</a>
+        <a href="bottleneck_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">bottleneck_explorer.html</a>
+        <a href="s5_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">s5_explorer.html</a>
+        <a href="poison_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">poison_explorer.html</a>
+        <a href="deep_dive_report.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">deep_dive_report.html</a>
+        <a href="irrep_surgery_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">irrep_surgery_explorer.html</a>
+        <a href="inv5_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">inv5_explorer.html</a>
+        <a href="inv6_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">inv6_explorer.html</a>
+        <a href="inv7_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">inv7_explorer.html</a>
+        <a href="inv8_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--border)] hover:border-[var(--primary)]">inv8_explorer.html</a>
+        <a href="inv9_explorer.html" class="px-2.5 py-1.5 rounded border border-[var(--primary)] text-[var(--primary)]">inv9_explorer.html</a>
+      </div>
+    </section>
+
+    <footer class="text-xs text-[var(--muted-foreground)] text-center pb-4">
+      Authored by <strong class="text-[var(--foreground)]">Antigravity (Google DeepMind)</strong> · <code class="font-mono">obsvra/grokscope</code> · <a href="index.html" class="text-[var(--primary)] hover:underline">Back to lab index</a> · MIT License
+    </footer>
+  </main>
+
+  <script>
+    const FIG1 = [
+      { label: '1L mod59\n(gelu→even)', teA: 0.1,  teB: 92.1, auA: 0.305, auB: 0.998 },
+      { label: '1L A₅\n(gelu→even)',    teA: 0.0,  teB: 48.1, auA: 0.264, auB: 0.936 },
+      { label: 'a²+b²\n(gelu→even)',    teA: 3.0,  teB: 87.1, auA: 0.651, auB: 0.996 },
+      { label: 'Gauss R²⁰\n(relu→abs)', teA: 73.0, teB: 73.0, auA: 0.913, auB: 0.916 },
+      { label: 'Gated 1L\n(gelu→bilin)',teA: 0.1,  teB: 73.2, auA: 0.305, auB: 0.989 },
+      { label: '2L MLP\n(gelu→even)',   teA: 12.9, teB: 37.7, auA: 0.838, auB: 0.899 },
+      { label: '1L TF 8k\n(nonorm→rms)',teA: 2.5,  teB: 43.4, auA: 0.548, auB: 0.812 },
+    ];
+    const FIG2 = [
+      { label: '1L S₅ MLP',         ctrl: 62.4, bad: 5.8,  cast: 99.2 },
+      { label: '1L A₅ MLP',         ctrl: 69.6, bad: 2.1,  cast: 100.0 },
+      { label: '2L A₅ MLP',         ctrl: 99.3, bad: 1.9,  cast: 100.0 },
+      { label: '2L S₅ MLP',         ctrl: 99.8, bad: 9.0,  cast: 100.0 },
+      { label: '1L A₅ TF',          ctrl: 67.3, bad: 1.0,  cast: 100.0 },
+      { label: '1L S₅ TF',          ctrl: 1.9,  bad: 1.1,  cast: 76.4 },
+      { label: '2L A₅ TF',          ctrl: 72.1, bad: 1.5,  cast: 100.0 },
+      { label: 'RMSNorm A₅\n(SVD)', ctrl: 1.9,  bad: 2.3,  cast: 100.0 },
+    ];
+
+    function css(n, fb) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      return v || fb;
+    }
+    function setupCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(320, canvas.parentElement.clientWidth || 640);
+      canvas.style.width = w + 'px';
+      canvas.style.height = cssH + 'px';
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, cssH);
+      return { ctx, w, h: cssH };
+    }
+    function drawFig1() {
+      const met = document.getElementById('fig1-met').value;
+      const { ctx, w, h } = setupCanvas(document.getElementById('canvas-p1'), 310);
+      const fg = css('--foreground', '#e5e7eb'), mut = css('--muted-foreground', '#9ca3af'), brd = css('--border', '#374151');
+      const cA = css('--error', '#dc2626'), cB = css('--success', '#16a34a'), cWarn = css('--warning', '#d97706');
+      const yMax = met === 'te' ? 100 : 1.05;
+      const pad = { l: 48, r: 16, t: 24, b: 48 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yAt = v => pad.t + ph - (Math.min(yMax, Math.max(0, v)) / yMax) * ph;
+
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      (met === 'te' ? [0,25,50,75,100] : [0,0.25,0.5,0.75,1.0]).forEach(t => {
+        const y = yAt(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText(met === 'te' ? t + '%' : t.toFixed(2), pad.l - 6, y);
+      });
+      if (met === 'au') {
+        const yr = yAt(0.5);
+        ctx.save(); ctx.strokeStyle = cWarn; ctx.setLineDash([4,4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(pad.l, yr); ctx.lineTo(w - pad.r, yr); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = cWarn; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('chance 0.50', w - pad.r, yr - 3);
+      }
+
+      const gw = pw / FIG1.length, bw = Math.min(28, (gw - 22) / 2);
+      FIG1.forEach((d, i) => {
+        const cx = pad.l + gw * i + gw / 2;
+        const vA = met === 'te' ? d.teA : d.auA, vB = met === 'te' ? d.teB : d.auB;
+        const xA = cx - bw - 2, xB = cx + 2;
+        ctx.fillStyle = cA; ctx.fillRect(xA, yAt(vA), bw, pad.t + ph - yAt(vA));
+        ctx.fillStyle = cB; ctx.fillRect(xB, yAt(vB), bw, pad.t + ph - yAt(vB));
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillText(met === 'te' ? vA.toFixed(0) : vA.toFixed(2), xA + bw/2, Math.max(pad.t + 12, yAt(vA) - 3));
+        ctx.fillText(met === 'te' ? vB.toFixed(0) : vB.toFixed(2), xB + bw/2, Math.max(pad.t + 12, yAt(vB) - 3));
+        ctx.fillStyle = fg; ctx.textBaseline = 'top';
+        d.label.split('\n').forEach((ln, li) => ctx.fillText(ln, cx, pad.t + ph + 8 + li * 14));
+      });
+    }
+    function drawFig2() {
+      const { ctx, w, h } = setupCanvas(document.getElementById('canvas-p2'), 320);
+      const fg = css('--foreground', '#e5e7eb'), mut = css('--muted-foreground', '#9ca3af'), brd = css('--border', '#374151');
+      const cCtrl = css('--warning', '#d97706'), cBad = css('--error', '#dc2626'), cCast = css('--success', '#16a34a');
+      const pad = { l: 48, r: 16, t: 24, b: 48 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yAt = v => pad.t + ph - (Math.min(100, Math.max(0, v)) / 100) * ph;
+
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      [0,25,50,75,100].forEach(t => {
+        const y = yAt(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText(t + '%', pad.l - 6, y);
+      });
+      const gw = pw / FIG2.length, bw = Math.min(20, (gw - 20) / 3);
+      FIG2.forEach((d, i) => {
+        const cx = pad.l + gw * i + gw / 2;
+        const tot = bw * 3 + 6, x0 = cx - tot / 2;
+        [[d.ctrl, cCtrl], [d.bad, cBad], [d.cast, cCast]].forEach(([v, c], j) => {
+          const x = x0 + j * (bw + 3), y = yAt(v);
+          ctx.fillStyle = c; ctx.fillRect(x, y, bw, pad.t + ph - y);
+        });
+        ctx.fillStyle = cCast; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        ctx.fillText(d.cast.toFixed(0), x0 + 2 * (bw + 3) + bw / 2, Math.max(pad.t + 12, yAt(d.cast) - 3));
+        ctx.fillStyle = fg; ctx.textBaseline = 'top';
+        d.label.split('\n').forEach((ln, li) => ctx.fillText(ln, cx, pad.t + ph + 8 + li * 14));
+      });
+    }
+    function drawAll() { drawFig1(); drawFig2(); }
+    document.getElementById('fig1-met').addEventListener('change', drawFig1);
+    window.addEventListener('themechange', drawAll);
+    window.addEventListener('resize', drawAll);
+    drawAll();
+  </script>
+  <script src="chrome.js"></script>
+</body>
+</html>

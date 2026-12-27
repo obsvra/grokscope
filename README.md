@@ -6,7 +6,10 @@ No PyTorch, no Python runtime, no GPU required. Thirteen self-contained C11 prog
 
 ---
 
-## Interactive Explorers (`docs/`)
+## Synthesis Paper & Interactive Explorers (`docs/`)
+
+- **Full Technical Report:** [**`PAPER.md`**](PAPER.md) — publication-style synthesis across all 13 C11 programs and 1,150+ verified runs (methods, `0.5u` linear bypass boundaries, cross-architecture cast tables, and 5 honestly refuted hypotheses).
+- **Visual Synthesis Page:** [**`docs/paper.html`**](docs/paper.html) — interactive charts summarizing both surviving pillars and every mapped boundary.
 
 Browse the interactive visualizations directly (or enable GitHub Pages at **Settings → Pages → `main` / `/docs`**):
 
@@ -66,6 +69,7 @@ Every eye-catching claim was then **stress-tested across multiple seeds and cont
 grokscope/
 ├── Makefile                  # Portable macOS (Accelerate) + Linux (OpenBLAS) build & reproduce targets
 ├── LICENSE                   # MIT License
+├── PAPER.md                  # Full technical synthesis paper (methods, boundaries, honest refutations)
 ├── src/
 │   ├── grokking.c            # Baseline mod-59 addition & multiplication + DFT/discrete-log analysis
 │   ├── bottleneck.c          # Width squeeze H = 256 -> 8 + phase-geometry & ablation microscope
@@ -122,12 +126,12 @@ Each binary verifies its own math invariants at startup via assertions (Parseval
 
 ---
 
-## Open Follow-Up Ideas
+## Open Follow-Up Directions (Post-Investigation #9)
 
-- **Release the $S_5$ `6D` clamp after epoch 6,000:** Once the faithful `1D`/`4D`/`5D` irreps have hit `100.0%`, does unfreezing `(3,1,1) 6D` let it learn cleanly, or does it stay orthogonal?
-- **Test non-faithful / larger groups ($A_5$, $D_n$, $S_6$):** Does the slowest high-dimensional irrep act as a universal toxic blocker mid-grokking?
-- **SGD vs. AdamW under label noise:** Our `ReLU` poison trap tested decoupled AdamW (`wd = 0.5–7.0`, `lr = 0.01`). Can `ReLU` rebel under plain SGD + L2, lower learning rate, or cosine decay?
-- **Adaptive curriculum pruning:** Can an automatic online LOO-irrep detector temporarily pause slow subspaces during grokking on general tasks?
+- **Unsupervised equivariant subspace discovery:** Exp 9C proved ordinary embedding SVD cannot replace exact Peter-Weyl irreps (`2.2–2.3%` vs. `100.0%`). Can a lightweight equivariance or gradient-covariance estimator recover complete redundant subspaces *without* knowing the group table in advance?
+- **Why Pre-RMSNorm lifts poisoned Transformer accuracy 7×–10×:** Dissect whether scale invariance, gradient balancing across residual branches, or attention-logit temperature drives the durable `43.4%` vs. `2.5%` gap at 8,000 epochs.
+- **Confidence-calibrated self-cleaning:** Blind 1D Otsu starved Transformers at `AUROC = 0.67–0.83` (keeping only `31–48%` of data). Does a coverage-floored or iterative multi-round filter preserve the grokking phase boundary?
+- **Scaling to deeper Transformers & non-algebraic noisy regimes:** Test whether temporary subspace casts or Pre-RMSNorm noise resilience persist at 4–6 layers, larger vocabularies, and realistic correlated label noise.
 
 ---
 
