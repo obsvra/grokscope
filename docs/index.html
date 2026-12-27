@@ -16,9 +16,9 @@
         How do tiny neural networks go from memorizing flashcards to suddenly discovering modular arithmetic, non-commutative <code class="font-mono">S₅</code> permutation algebra, and how to reject poisoned labels? Everything in this lab runs in pure C11 with Apple Accelerate / OpenBLAS, deterministic seeds, built-in math self-checks, and zero Python dependencies.
       </p>
       <div class="flex flex-wrap gap-2 pt-1 text-xs font-mono text-[var(--muted-foreground)]">
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">12 C11 programs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">1,000+ runs</span>
-        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">10 interactive explorers</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">13 C11 programs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">1,150+ runs</span>
+        <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">11 interactive explorers</span>
         <span class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)]">MIT License</span>
       </div>
     </header>
@@ -26,9 +26,19 @@
     <section class="space-y-3">
       <h2 class="text-base font-semibold">Interactive Explorers</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="inv8_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
+        <a href="inv9_explorer.html" class="block bg-[var(--card)] border border-[var(--primary)] rounded-xl p-5 space-y-2 hover:opacity-95 transition md:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #8 · Stress-Testing the 0.5u Bypass &amp; Pre-RMSNorm Auto-Cast</h3>
+            <h3 class="text-base font-semibold text-[var(--foreground)]">New · Investigation #9 · Gated MLPs, Pre-RMSNorm TF Otsu &amp; Basis-Free SVD Cast</h3>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">162 runs · 598s</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Multiplicative gating (<code class="font-mono">Bilinear 73.2%, AU 0.989</code>; <code class="font-mono">SwiGLU 37.2%</code>; <code class="font-mono">GEGLU 28.3%</code>) and 2-layer depth (<code class="font-mono">gelu_even 37.7%</code> vs. <code class="font-mono">gelu 12.9%</code>) both erase the Sudoku pothole. At 8k ep, <strong class="text-[var(--foreground)]">Pre-RMSNorm</strong> stays at <code class="font-mono">43.4%</code> vs. <code class="font-mono">2.5%</code> no-norm, while blind Otsu stalls (<code class="font-mono">80–94%</code> rec, <code class="font-mono">38–46%</code> prec). Basis-free SVD casts (<code class="font-mono">2.2–2.3%</code>, overlap <code class="font-mono">0.42</code> = random) <strong class="text-[var(--foreground)]">fail</strong> vs. Peter-Weyl (<strong class="text-[var(--foreground)]">100.0% on 3/3 seeds</strong>).
+          </p>
+        </a>
+
+        <a href="inv8_explorer.html" class="block bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2 hover:border-[var(--primary)] transition md:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-semibold text-[var(--foreground)]">Investigation #8 · Stress-Testing the 0.5u Bypass &amp; Pre-RMSNorm Auto-Cast</h3>
             <span class="text-xs font-mono px-2 py-0.5 rounded-full" style="background:rgba(22,163,74,0.16);color:var(--success)">261 runs · 601s</span>
           </div>
           <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
@@ -214,6 +224,21 @@
               <td class="py-2.5 pr-3 font-medium">Pre-RMSNorm A₅ Transformer Online Auto-Cast</td>
               <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">CONFIRMED (3/3)</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">Rescues stuck Pre-RMSNorm Transformers from <code class="font-mono">1.1–2.6%</code> (mean <code class="font-mono">1.9%</code>) to <code class="font-mono">100.0%</code> free on 3/3 seeds (+98.1 pts!) vs. <code class="font-mono">0.8–3.0%</code> random 25D clamps.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Gated MLPs &amp; 2-Layer Deep MLPs Under Poison</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--success)">POTHOLING ERASED</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]"><code class="font-mono">Bilinear wd=4</code> hits <code class="font-mono">73.2%</code> (<code class="font-mono">pt=44.1%, AU 0.989</code>); <code class="font-mono">SwiGLU 37.2%</code>, <code class="font-mono">GEGLU 28.3%</code>. Depth also erases inversion; <code class="font-mono">2L gelu_even</code> (<code class="font-mono">37.7%</code>) still beats <code class="font-mono">gelu</code> (<code class="font-mono">12.9%</code>) 3×.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Pre-RMSNorm 1L TF (8k ep) &amp; Blind Otsu</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--warning)">HONEST LIMIT</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]"><code class="font-mono">Pre-RMSNorm</code> holds <code class="font-mono">43.4%</code> (<code class="font-mono">GELU</code>) / <code class="font-mono">38.5%</code> (<code class="font-mono">SwiGLU</code>) vs. <code class="font-mono">2.1–2.5%</code> no-norm. Blind Otsu at <code class="font-mono">AU 0.67–0.83</code> gets <code class="font-mono">80–94%</code> rec / <code class="font-mono">38–46%</code> prec, keeping <code class="font-mono">31–48%</code> data → retrain drops on 5/6 runs.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Basis-Free SVD Cast vs. Peter-Weyl Cast</td>
+              <td class="py-2.5 pr-3 font-mono text-xs" style="color:var(--error)">SVD FAILS (0/3)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Ordinary <code class="font-mono">W_E</code> SVD overlaps <code class="font-mono">Sym(5D)</code> at random chance (<code class="font-mono">0.40–0.44</code> vs. <code class="font-mono">25/59=0.424</code>). <code class="font-mono">svd_bot 2.3%</code>, <code class="font-mono">svd_top 2.2%</code>, <code class="font-mono">ctrl 1.9%</code> vs. Peter-Weyl <code class="font-mono">100.0%</code> (3/3).</td>
             </tr>
           </tbody>
         </table>

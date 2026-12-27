@@ -10,10 +10,10 @@ else
 endif
 
 BUILD_DIR := build
-PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery auto_curriculum_sgd transformer_and_inversion online_cast_and_pothole bypass_stress_test
+PROGS := grokking bottleneck s5_grok poison mystery1_poison mystery2_valley mystery3_s5_prune irrep_surgery auto_curriculum_sgd transformer_and_inversion online_cast_and_pothole bypass_stress_test modern_mlp_rmsnorm_cast
 BINS  := $(addprefix $(BUILD_DIR)/,$(PROGS))
 
-.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-all
+.PHONY: all clean check run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-inv9 run-all
 
 all: $(BINS)
 
@@ -68,4 +68,7 @@ run-inv7: $(BUILD_DIR)/online_cast_and_pothole
 run-inv8: $(BUILD_DIR)/bypass_stress_test
 	cd data && ../$(BUILD_DIR)/bypass_stress_test --run-all 1.0 4.0 0.001 1.0 1200
 
-run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8
+run-inv9: $(BUILD_DIR)/modern_mlp_rmsnorm_cast
+	cd data && ../$(BUILD_DIR)/modern_mlp_rmsnorm_cast --run-all 2.0
+
+run-all: run-baseline run-bottleneck run-s5 run-poison run-mystery1 run-mystery2 run-mystery3 run-irrep-surgery run-inv5 run-inv6 run-inv7 run-inv8 run-inv9

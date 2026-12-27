@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investigation #9 — Modern Gated MLPs, Pre-RMSNorm TF Otsu &amp; Basis-Free SVD Cast</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="theme.css" />
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-5 min-w-0">
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-mono uppercase tracking-wider text-[var(--primary)]">grokscope · Investigation #9</span>
+        <span class="text-xs font-mono px-2.5 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">162 Runs · 4 Controls · 597.8s</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Gated MLPs, Depth, Blind Otsu Limits &amp; Whether Casts Need Exact Group Theory</h1>
+      <p class="text-sm text-[var(--muted-foreground)] max-w-4xl leading-relaxed">
+        Four follow-up checks closing out our overnight arc: do modern multiplicative gates (<code class="font-mono">Bilinear/SwiGLU/GEGLU</code>) and 2-layer depth kill <code class="font-mono">GELU</code>’s Sudoku pothole? Does <code class="font-mono">Pre-RMSNorm</code> stay ahead at 8,000 epochs — and can blind Otsu self-cleaning work inside a real Transformer? Finally, can an ordinary <strong class="text-[var(--foreground)]">basis-free SVD</strong> of <code class="font-mono">W_E</code> replace exact Peter-Weyl irreps for our training cast?
+      </p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Gated MLPs (mod 59, η=0.30)</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">73.2%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Bilinear AU 0.989 · No pothole</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">2-Layer Deep MLPs (η=0.30)</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">37.7%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">even 3× gelu · Depth erases hole</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">TF Blind Otsu (wd=2.0)</div>
+          <div class="text-lg font-bold font-mono text-[var(--warning)]">STARVED</div>
+          <div class="text-xs text-[var(--muted-foreground)]">80–94% rec, 38–46% prec (AU 0.76)</div>
+        </div>
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Basis-Free SVD vs. Peter-Weyl</div>
+          <div class="text-lg font-bold font-mono text-[var(--error)]">2.3% vs 100%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Overlap 0.42 = random (25/59)</div>
+        </div>
+      </div>
+    </header>
+
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" aria-label="Explorer sections">
+      <button data-tab="gate" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+      <button data-tab="mlp2" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+      <button data-tab="tf" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+      <button data-tab="bf" class="tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition"></button>
+    </nav>
+
+    <!-- Tab 1: Modern Gated MLPs -->
+    <section id="panel-gate" class="tab-panel space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 9A-1 · Modern Gated 1-Layer MLPs (<code class="font-mono">mod 59, H=128, η=0.30, 5k ep</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Multiplicative gating (<code class="font-mono">Bilinear</code>, <code class="font-mono">SwiGLU</code>, <code class="font-mono">GEGLU</code>) across <code class="font-mono">wd = 1..5</code> (mean of 3 seeds).</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="gate-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="te">Test Accuracy (%)</option>
+              <option value="pt">Poison Override (%)</option>
+              <option value="pf">Poison Fit (%)</option>
+              <option value="au">AUROC (poison loss)</option>
+              <option value="rank">Mean True Rank (1..59)</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-gate" class="w-full block" style="height:295px"></canvas></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--success)"></span>bilinear (clean 100.0%)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--primary)"></span>swiglu (clean 99.8%)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--warning)"></span>geglu (clean 99.8%)</span>
+        </div>
+        <div id="table-gate" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Why Multiplicative Gates Erase the Pothole:</strong> Unlike plain <code class="font-mono">GELU</code> (which collapses to <code class="font-mono">0.09%</code> test and <code class="font-mono">AUROC=0.305</code> via its <code class="font-mono">0.5u</code> linear shortcut), every gated MLP multiplies two learned projections together — breaking the additive shortcut. <strong class="text-[var(--foreground)]">Bilinear</strong> fully rebels at <code class="font-mono">wd=4.0</code> (<strong class="text-[var(--foreground)]">73.2%</strong> test, <strong class="text-[var(--foreground)]">44.1%</strong> override, <code class="font-mono">AUROC=0.989</code>), while <strong class="text-[var(--foreground)]">SwiGLU</strong> (<code class="font-mono">37.2%, AU=0.948</code>) and <strong class="text-[var(--foreground)]">GEGLU</strong> (<code class="font-mono">28.3%, AU=0.915</code>) peak at <code class="font-mono">wd=3.0</code> with zero inversion.
+      </div>
+    </section>
+
+    <!-- Tab 2: 2-Layer Deep MLPs -->
+    <section id="panel-mlp2" class="tab-panel space-y-4 hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 9A-2 · 2-Layer Deep MLPs (<code class="font-mono">mod 59, H=128, η=0.30, 5k ep</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Does stacking a second hidden layer erase the 1-layer Sudoku pothole — and does deleting <code class="font-mono">0.5u</code> still help?</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="m2-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="te">Test Accuracy (%)</option>
+              <option value="pt">Poison Override (%)</option>
+              <option value="au">AUROC (poison loss)</option>
+              <option value="rank">Mean True Rank (1..59)</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-mlp2" class="w-full block" style="height:295px"></canvas></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--chart-1)"></span>wd = 1.0</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--primary)"></span>wd = 2.5</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--success)"></span>wd = 4.0</span>
+        </div>
+        <div id="table-mlp2" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Depth Erases the Pothole, Even Symmetry Still Boosts Signal:</strong> In 2-layer MLPs, <code class="font-mono">AUROC</code> stays cleanly above <code class="font-mono">0.56</code> everywhere (no inversion). Yet the <code class="font-mono">0.5u</code> effect still leaves a clear footprint: <strong class="text-[var(--foreground)]"><code class="font-mono">gelu_even</code> hits <code class="font-mono">37.7%</code> (<code class="font-mono">AU=0.899</code>) at <code class="font-mono">wd=2.5</code></strong> — nearly <strong class="text-[var(--foreground)]">3× plain <code class="font-mono">gelu</code> (<code class="font-mono">12.9%</code>)</strong> — and is the only activation to achieve substantial poison override (<code class="font-mono">16.0%</code>) at <code class="font-mono">wd=4.0</code> (clean <code class="font-mono">86.4%</code>).
+      </div>
+    </section>
+
+    <!-- Tab 3: Pre-RMSNorm 1L TF 8k-ep & Blind Otsu -->
+    <section id="panel-tf" class="tab-panel space-y-4 hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 9B · 1-Layer Transformer 8k-ep Sweep (<code class="font-mono">mod 59, D=64, η=0.30</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Testing <code class="font-mono">Pre-RMSNorm</code> (<code class="font-mono">GELU</code> &amp; <code class="font-mono">SwiGLU</code>) vs. <code class="font-mono">No-Norm</code> (<code class="font-mono">GELU</code>) across <code class="font-mono">wd = 1..6</code>.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="tf-met" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="te">Test Accuracy (%)</option>
+              <option value="pt">Poison Override (%)</option>
+              <option value="au">AUROC (poison loss)</option>
+              <option value="rank">Mean True Rank (1..59)</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-tf" class="w-full block" style="height:285px"></canvas></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--success)"></span>rmsnorm + gelu</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--primary)"></span>rmsnorm + swiglu</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 inline-block rounded-sm" style="background:var(--error)"></span>nonorm + gelu</span>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="space-y-0.5">
+          <h3 class="text-base font-semibold">Blind 1D Otsu Self-Cleaning Inside <code class="font-mono">Pre-RMSNorm</code> Transformers (<code class="font-mono">wd = 2.0</code>, 6 Runs)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">Honest negative result: high recall (<code class="font-mono">80–94%</code>), low precision (<code class="font-mono">38–46%</code>) → kept data drops to <code class="font-mono">31–48%</code>, below the grokking threshold.</p>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-otsu" class="w-full block" style="height:260px"></canvas></div>
+        <div id="table-otsu" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Two Sharp Takeaways:</strong> First, <code class="font-mono">Pre-RMSNorm</code>’s massive lead holds at 8,000 epochs (<strong class="text-[var(--foreground)]">43.4%</strong> for <code class="font-mono">GELU wd=4</code> and <strong class="text-[var(--foreground)]">38.5%</strong> for <code class="font-mono">SwiGLU wd=1</code> vs. <code class="font-mono">2.1–2.5%</code> without norm). Second, unlike 1-layer <code class="font-mono">Quad</code> MLPs (<code class="font-mono">AUROC=0.999 → 100.0%</code> cleaned), an <code class="font-mono">AUROC</code> of <code class="font-mono">0.67–0.83</code> causes Otsu’s automatic cut to discard too many clean cards alongside the lies — dropping test accuracy on <strong class="text-[var(--foreground)]">5/6 runs</strong>. Blind Otsu needs <code class="font-mono">AUROC &gt; 0.95</code> to avoid starving the retrain.
+      </div>
+    </section>
+
+    <!-- Tab 4: Basis-Free SVD Cast vs Peter-Weyl -->
+    <section id="panel-bf" class="tab-panel space-y-4 hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="space-y-0.5">
+            <h2 class="text-base font-semibold">Exp 9C · Basis-Free Embedding SVD Cast vs. Peter-Weyl Irrep Cast (<code class="font-mono">Pre-RMSNorm A₅ TF</code>)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Can you clamp the bottom/top 25 singular directions of <code class="font-mono">W_E</code> without knowing group theory? (Cast window: <code class="font-mono">ep 1300–2800</code>, evaluated to <code class="font-mono">ep 4800</code>.)</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <select id="bf-seed" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono">
+              <option value="mean">Mean (3 seeds)</option>
+              <option value="42">Seed 42</option>
+              <option value="43">Seed 43</option>
+              <option value="44">Seed 44</option>
+            </select>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto"><canvas id="canvas-bf" class="w-full block" style="height:305px"></canvas></div>
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:var(--success);height:3px"></span>pw_cast (Peter-Weyl Sym 5D)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:var(--primary);height:2px"></span>svd_bot_cast (bottom 25D SVD)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:var(--error);height:2px"></span>svd_top_cast (top 25D SVD)</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 inline-block" style="background:var(--warning);height:2px"></span>ctrl (untreated)</span>
+        </div>
+        <div id="table-bf" class="overflow-x-auto"></div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 text-xs sm:text-sm text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--foreground)]">Definitive Answer — Exact Symmetry Boundaries Are Required:</strong> Ordinary SVD of the embedding matrix <code class="font-mono">W_E</code> at <code class="font-mono">t_trig=1300</code> aligns with the true <code class="font-mono">Sym(5D)</code> subspace at <strong class="text-[var(--foreground)]">pure random chance (<code class="font-mono">0.40–0.44</code> vs. theoretical <code class="font-mono">25/59 = 0.424</code>)</strong>. Clamping either the bottom 25 (<code class="font-mono">mean 2.3%</code>) or top 25 (<code class="font-mono">mean 2.2%</code>) singular vectors fails identically to untreated control (<code class="font-mono">1.9%</code>), while clamping the exact Peter-Weyl <code class="font-mono">Sym(5D)</code> block hits <strong class="text-[var(--foreground)]">100.0% free on 3/3 seeds</strong>.
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DATA = {"meta":{"tf_best_wd":2.0,"elapsed":597.79},"gp":[{"gate":"bilinear","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.5167,"au":0.9736,"rank":3.6267,"te_zg":7.4193},{"gate":"bilinear","wd":2.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3891,"au":0.9407,"rank":5.65,"te_zg":4.5977},{"gate":"bilinear","wd":3.0,"tc":1.0,"pf":0.9834,"pt":0.0159,"te":0.5716,"au":0.9744,"rank":3.0933,"te_zg":1.9747},{"gate":"bilinear","wd":4.0,"tc":0.9992,"pf":0.4713,"pt":0.4413,"te":0.7318,"au":0.9893,"rank":1.9667,"te_zg":1.0953},{"gate":"bilinear","wd":5.0,"tc":0.9954,"pf":0.3525,"pt":0.4547,"te":0.6376,"au":0.9735,"rank":2.8533,"te_zg":0.5833},{"gate":"swiglu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2831,"au":0.9416,"rank":8.67,"te_zg":5.9917},{"gate":"swiglu","wd":2.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2234,"au":0.904,"rank":9.9067,"te_zg":2.3303},{"gate":"swiglu","wd":3.0,"tc":0.9989,"pf":0.7631,"pt":0.1188,"te":0.3724,"au":0.9481,"rank":5.37,"te_zg":1.0413},{"gate":"swiglu","wd":4.0,"tc":0.9754,"pf":0.6022,"pt":0.099,"te":0.2086,"au":0.8712,"rank":8.9367,"te_zg":0.3787},{"gate":"swiglu","wd":5.0,"tc":0.9363,"pf":0.4278,"pt":0.1481,"te":0.2561,"au":0.8775,"rank":8.4233,"te_zg":0.2197},{"gate":"geglu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2569,"au":0.9376,"rank":9.2967,"te_zg":5.9837},{"gate":"geglu","wd":2.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.19,"au":0.8906,"rank":11.3967,"te_zg":2.3713},{"gate":"geglu","wd":3.0,"tc":0.9984,"pf":0.7976,"pt":0.0683,"te":0.2829,"au":0.9146,"rank":7.0467,"te_zg":1.0187},{"gate":"geglu","wd":4.0,"tc":0.9519,"pf":0.6398,"pt":0.0415,"te":0.109,"au":0.809,"rank":12.8367,"te_zg":0.3177},{"gate":"geglu","wd":5.0,"tc":0.8575,"pf":0.5045,"pt":0.0447,"te":0.0749,"au":0.7524,"rank":15.8667,"te_zg":0.1413}],"gc":[{"gate":"bilinear","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":1.0,"au":0.5,"rank":1.0,"te_zg":1.7563},{"gate":"swiglu","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":0.9977,"au":0.5,"rank":1.0,"te_zg":0.8933},{"gate":"geglu","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":0.9983,"au":0.5,"rank":1.0,"te_zg":0.9463}],"mp":[{"act":"relu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0109,"au":0.5623,"rank":30.7767,"te_zg":-0.2833},{"act":"relu","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0245,"au":0.6319,"rank":26.6667,"te_zg":0.9363},{"act":"relu","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.1107,"au":0.7968,"rank":15.0067,"te_zg":2.1653},{"act":"abs","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0375,"au":0.6409,"rank":23.7133,"te_zg":2.4213},{"act":"abs","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0747,"au":0.6988,"rank":18.6667,"te_zg":3.507},{"act":"abs","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.1437,"au":0.7864,"rank":12.9033,"te_zg":3.0697},{"act":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.1011,"au":0.8155,"rank":15.19,"te_zg":6.2477},{"act":"gelu","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.1288,"au":0.8377,"rank":13.3567,"te_zg":4.4093},{"act":"gelu","wd":4.0,"tc":0.9934,"pf":0.9068,"pt":0.0013,"te":0.0686,"au":0.8072,"rank":15.4833,"te_zg":1.631},{"act":"gelu_even","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2121,"au":0.8277,"rank":9.5167,"te_zg":7.5587},{"act":"gelu_even","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3768,"au":0.8986,"rank":5.6933,"te_zg":5.251},{"act":"gelu_even","wd":4.0,"tc":0.7493,"pf":0.2471,"pt":0.1596,"te":0.2983,"au":0.8611,"rank":8.0033,"te_zg":1.4767},{"act":"quad","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2071,"au":0.6975,"rank":10.24,"te_zg":6.4263},{"act":"quad","wd":2.5,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2048,"au":0.77,"rank":10.07,"te_zg":3.728},{"act":"quad","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.3418,"au":0.8526,"rank":6.1967,"te_zg":3.693}],"mc":[{"act":"relu","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":1.0,"au":0.5,"rank":1.0,"te_zg":11.616},{"act":"abs","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":1.0,"au":0.5,"rank":1.0,"te_zg":16.3963},{"act":"gelu","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":0.9774,"au":0.5,"rank":1.03,"te_zg":6.5517},{"act":"gelu_even","wd":4.0,"tc":0.9167,"pf":0.0,"pt":0.0,"te":0.8638,"au":0.5,"rank":1.1833,"te_zg":3.4817},{"act":"quad","wd":4.0,"tc":1.0,"pf":0.0,"pt":0.0,"te":1.0,"au":0.5,"rank":1.0,"te_zg":11.7717}],"tf":[{"arch":"rmsnorm","mlp":"gelu","wd":1.0,"tc":0.9995,"pf":0.9904,"pt":0.0045,"te":0.3716,"au":0.721,"rank":5.6833,"te_zg":8.9963},{"arch":"rmsnorm","mlp":"gelu","wd":2.0,"tc":0.8622,"pf":0.6443,"pt":0.0888,"te":0.3657,"au":0.8012,"rank":5.7733,"te_zg":6.238},{"arch":"rmsnorm","mlp":"gelu","wd":4.0,"tc":0.9541,"pf":0.6884,"pt":0.1603,"te":0.4341,"au":0.812,"rank":4.69,"te_zg":6.7167},{"arch":"rmsnorm","mlp":"gelu","wd":6.0,"tc":0.5518,"pf":0.4624,"pt":0.0977,"te":0.2577,"au":0.6756,"rank":10.3967,"te_zg":4.2573},{"arch":"rmsnorm","mlp":"swiglu","wd":1.0,"tc":0.9593,"pf":0.8059,"pt":0.0747,"te":0.3845,"au":0.7821,"rank":5.8367,"te_zg":7.3723},{"arch":"rmsnorm","mlp":"swiglu","wd":2.0,"tc":0.7252,"pf":0.682,"pt":0.0358,"te":0.2408,"au":0.7242,"rank":8.8467,"te_zg":5.0377},{"arch":"rmsnorm","mlp":"swiglu","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.2929,"au":0.7059,"rank":6.77,"te_zg":6.62},{"arch":"rmsnorm","mlp":"swiglu","wd":6.0,"tc":0.9727,"pf":0.857,"pt":0.0536,"te":0.2496,"au":0.694,"rank":7.9967,"te_zg":5.6483},{"arch":"nonorm","mlp":"gelu","wd":1.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0207,"au":0.5223,"rank":28.9933,"te_zg":0.7767},{"arch":"nonorm","mlp":"gelu","wd":4.0,"tc":1.0,"pf":1.0,"pt":0.0,"te":0.0251,"au":0.5482,"rank":25.7167,"te_zg":1.5213}],"otsu":[{"mlp":"gelu","wd":2.0,"seed":42,"pre_te":0.4695,"au":0.8258,"prec":0.4071,"rec":0.9406,"kept":0.3073,"retrain_te":0.1092},{"mlp":"gelu","wd":2.0,"seed":43,"pre_te":0.2793,"au":0.7917,"prec":0.4038,"rec":0.8966,"kept":0.3343,"retrain_te":0.1138},{"mlp":"gelu","wd":2.0,"seed":44,"pre_te":0.3483,"au":0.7862,"prec":0.4583,"rec":0.8008,"kept":0.4762,"retrain_te":0.0443},{"mlp":"swiglu","wd":2.0,"seed":42,"pre_te":0.2879,"au":0.6736,"prec":0.3787,"rec":0.8103,"kept":0.3584,"retrain_te":0.0851},{"mlp":"swiglu","wd":2.0,"seed":43,"pre_te":0.1063,"au":0.7897,"prec":0.4635,"rec":0.8027,"kept":0.4808,"retrain_te":0.3287},{"mlp":"swiglu","wd":2.0,"seed":44,"pre_te":0.3282,"au":0.7094,"prec":0.3897,"rec":0.8257,"kept":0.3647,"retrain_te":0.0575}],"bf":[{"seed":42,"t_mem":100,"t_trig":1300,"t_end":5000,"ov_bot":0.4234,"ov_top":0.4033,"te":{"ctrl":[0.0167,0.0144,0.0172,0.0167,0.0228,0.0178,0.0244,0.0244,0.0228,0.0222,0.0172,0.0239,0.0128,0.0133,0.0111],"pw_cast":[0.0528,0.385,0.4533,0.7089,0.8483,0.8267,0.9717,0.9978,1.0,1.0,1.0,0.9744,0.9989,1.0,1.0],"svd_bot_cast":[0.0128,0.0139,0.0189,0.0189,0.0167,0.0217,0.0211,0.0239,0.0239,0.0244,0.0239,0.015,0.0172,0.0222,0.0256],"svd_top_cast":[0.0128,0.0083,0.005,0.0061,0.0094,0.0144,0.0122,0.0122,0.0106,0.0122,0.0133,0.0133,0.0261,0.0283,0.0294]}},{"seed":43,"t_mem":100,"t_trig":1300,"t_end":5000,"ov_bot":0.4075,"ov_top":0.4324,"te":{"ctrl":[0.01,0.0039,0.0056,0.0083,0.0078,0.0128,0.0144,0.0144,0.0161,0.0117,0.0128,0.015,0.0167,0.0194,0.02],"pw_cast":[0.0517,0.4339,0.6144,0.6817,0.8489,0.9406,0.9778,0.9972,0.8617,0.9856,1.0,0.9922,0.9989,1.0,1.0],"svd_bot_cast":[0.0139,0.015,0.0133,0.0161,0.015,0.0167,0.0183,0.0189,0.0244,0.0256,0.0222,0.0239,0.0178,0.0206,0.0189],"svd_top_cast":[0.0167,0.0061,0.0106,0.0122,0.0083,0.0111,0.0122,0.0122,0.0117,0.0172,0.02,0.0228,0.0222,0.0206,0.0161]}},{"seed":44,"t_mem":100,"t_trig":1300,"t_end":5000,"ov_bot":0.4445,"ov_top":0.4005,"te":{"ctrl":[0.0206,0.0111,0.015,0.0206,0.0211,0.0244,0.0239,0.0256,0.0233,0.0206,0.0222,0.0239,0.0267,0.0244,0.0261],"pw_cast":[0.0456,0.385,0.5689,0.6539,0.825,0.8933,0.9567,0.9967,1.0,1.0,1.0,1.0,0.98,0.9928,1.0],"svd_bot_cast":[0.0178,0.0178,0.0178,0.0211,0.0233,0.02,0.0206,0.0233,0.0222,0.0222,0.0239,0.0233,0.0278,0.0233,0.0244],"svd_top_cast":[0.0194,0.0106,0.0117,0.0133,0.015,0.0161,0.0183,0.0094,0.0189,0.0256,0.0278,0.0294,0.0322,0.0322,0.0217]}}]};
+
+    const TABS = [
+      { id: 'gate', label: '1 · Gated MLPs' },
+      { id: 'mlp2', label: '2 · 2-Layer MLPs' },
+      { id: 'tf',   label: '3 · Pre-RMSNorm TF & Otsu' },
+      { id: 'bf',   label: '4 · Basis-Free SVD vs. Peter-Weyl' },
+    ];
+    let activeTab = 'gate';
+
+    function css(name, fb) {
+      const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return v || fb;
+    }
+    function setupCanvas(canvas, cssH) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(320, canvas.parentElement.clientWidth || 640);
+      canvas.style.width = w + 'px';
+      canvas.style.height = cssH + 'px';
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, cssH);
+      return { ctx, w, h: cssH };
+    }
+    function metricVal(row, met) {
+      if (met === 'au') return row.au;
+      if (met === 'rank') return row.rank;
+      return row[met] * 100;
+    }
+    function metricMax(met, maxRank) {
+      if (met === 'au') return 1.05;
+      if (met === 'rank') return maxRank;
+      return 100;
+    }
+    function drawGroupedBars(canvas, groups, series, getVal, met, yMax, refLine) {
+      const { ctx, w, h } = setupCanvas(canvas, 290);
+      const fg = css('--foreground', '#e5e7eb'), mut = css('--muted-foreground', '#9ca3af'), brd = css('--border', '#374151');
+      const pad = { l: 50, r: 16, t: 26, b: 38 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yAt = v => pad.t + ph - (Math.min(yMax, Math.max(0, v)) / yMax) * ph;
+
+      ctx.strokeStyle = brd; ctx.lineWidth = 1;
+      ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      const ticks = met === 'au' ? [0, 0.25, 0.5, 0.75, 1.0] : (met === 'rank' ? [0, 10, 20, 30, 40] : [0, 25, 50, 75, 100]);
+      ticks.forEach(t => {
+        if (t > yMax + 1e-6) return;
+        const y = yAt(t);
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillText(met === 'au' ? t.toFixed(2) : (met === 'rank' ? String(t) : t + '%'), pad.l - 6, y);
+      });
+      if (refLine !== null) {
+        const yr = yAt(refLine.y);
+        ctx.save(); ctx.strokeStyle = refLine.color; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(pad.l, yr); ctx.lineTo(w - pad.r, yr); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = refLine.color; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        ctx.fillText(refLine.label, w - pad.r, yr - 3);
+      }
+
+      const gw = pw / groups.length;
+      const barGap = 4;
+      const bw = Math.min(34, (gw - 18 - barGap * (series.length - 1)) / series.length);
+      const totalW = bw * series.length + barGap * (series.length - 1);
+
+      groups.forEach((g, gi) => {
+        const cx = pad.l + gw * gi + gw / 2;
+        const x0 = cx - totalW / 2;
+        series.forEach((s, si) => {
+          const val = getVal(g, s);
+          if (val === null || val === undefined) return;
+          const x = x0 + si * (bw + barGap);
+          const y = yAt(val);
+          ctx.fillStyle = s.color;
+          ctx.fillRect(x, y, bw, pad.t + ph - y);
+          ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          if (bw >= 18) ctx.fillText(met === 'au' ? val.toFixed(2) : (met === 'rank' ? val.toFixed(0) : val.toFixed(0)), x + bw / 2, Math.max(pad.t + 12, y - 3));
+        });
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(g.label, cx, pad.t + ph + 10);
+      });
+    }
+
+    function drawGate() {
+      const met = document.getElementById('gate-met').value;
+      const wds = [1.0, 2.0, 3.0, 4.0, 5.0];
+      const groups = wds.map(wd => ({ label: 'wd=' + wd.toFixed(0), wd }));
+      const series = [
+        { key: 'bilinear', color: css('--success', '#16a34a') },
+        { key: 'swiglu',   color: css('--primary', '#2563eb') },
+        { key: 'geglu',    color: css('--warning', '#d97706') },
+      ];
+      drawGroupedBars(
+        document.getElementById('canvas-gate'),
+        groups, series,
+        (g, s) => metricVal(DATA.gp.find(r => r.gate === s.key && r.wd === g.wd), met),
+        met, metricMax(met, 20),
+        met === 'au' ? { y: 0.5, color: css('--error', '#dc2626'), label: 'chance 0.50' } : null
+      );
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Gate</th><th class="py-1.5 pr-3">wd</th><th class="py-1.5 pr-3">tc%</th><th class="py-1.5 pr-3">pf%</th>'
+        + '<th class="py-1.5 pr-3">pt%</th><th class="py-1.5 pr-3">te%</th><th class="py-1.5 pr-3">AUROC</th><th class="py-1.5">Rank</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      DATA.gp.forEach(r => {
+        const hi = (r.gate === 'bilinear' && r.wd === 4.0) ? 'text-[var(--success)] font-bold' : '';
+        html += `<tr><td class="py-1.5 pr-3 ${hi}">${r.gate}</td><td class="py-1.5 pr-3">${r.wd.toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.tc*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(r.pf*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.pt*100).toFixed(1)}</td><td class="py-1.5 pr-3 ${hi}">${(r.te*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${r.au.toFixed(3)}</td><td class="py-1.5">${r.rank.toFixed(2)}</td></tr>`;
+      });
+      document.getElementById('table-gate').innerHTML = html + '</tbody></table>';
+    }
+
+    function drawMlp2() {
+      const met = document.getElementById('m2-met').value;
+      const acts = ['relu', 'abs', 'gelu', 'gelu_even', 'quad'];
+      const groups = acts.map(a => ({ label: a === 'gelu_even' ? 'gelu−½u' : a, act: a }));
+      const series = [
+        { key: 1.0, color: css('--chart-1', '#6366f1') },
+        { key: 2.5, color: css('--primary', '#2563eb') },
+        { key: 4.0, color: css('--success', '#16a34a') },
+      ];
+      drawGroupedBars(
+        document.getElementById('canvas-mlp2'),
+        groups, series,
+        (g, s) => metricVal(DATA.mp.find(r => r.act === g.act && r.wd === s.key), met),
+        met, met === 'te' ? 50 : metricMax(met, 35),
+        met === 'au' ? { y: 0.5, color: css('--error', '#dc2626'), label: 'chance 0.50' } : null
+      );
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Act</th><th class="py-1.5 pr-3">wd</th><th class="py-1.5 pr-3">tc%</th><th class="py-1.5 pr-3">pf%</th>'
+        + '<th class="py-1.5 pr-3">pt%</th><th class="py-1.5 pr-3">te%</th><th class="py-1.5 pr-3">AUROC</th><th class="py-1.5 pr-3">Rank</th><th class="py-1.5">Clean te%</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      DATA.mp.forEach(r => {
+        const cl = DATA.mc.find(c => c.act === r.act);
+        const hi = (r.act === 'gelu_even' && r.wd >= 2.5) ? 'text-[var(--success)] font-bold' : '';
+        html += `<tr><td class="py-1.5 pr-3 ${hi}">${r.act}</td><td class="py-1.5 pr-3">${r.wd.toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.tc*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(r.pf*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.pt*100).toFixed(1)}</td><td class="py-1.5 pr-3 ${hi}">${(r.te*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${r.au.toFixed(3)}</td><td class="py-1.5 pr-3">${r.rank.toFixed(1)}</td>`
+          + `<td class="py-1.5">${r.wd === 4.0 ? (cl.te*100).toFixed(1) : '—'}</td></tr>`;
+      });
+      document.getElementById('table-mlp2').innerHTML = html + '</tbody></table>';
+    }
+
+    function drawTF() {
+      const met = document.getElementById('tf-met').value;
+      const wds = [1.0, 2.0, 4.0, 6.0];
+      const groups = wds.map(wd => ({ label: 'wd=' + wd.toFixed(0), wd }));
+      const series = [
+        { arch: 'rmsnorm', mlp: 'gelu',   color: css('--success', '#16a34a') },
+        { arch: 'rmsnorm', mlp: 'swiglu', color: css('--primary', '#2563eb') },
+        { arch: 'nonorm',  mlp: 'gelu',   color: css('--error',   '#dc2626') },
+      ];
+      drawGroupedBars(
+        document.getElementById('canvas-tf'),
+        groups, series,
+        (g, s) => {
+          const row = DATA.tf.find(r => r.arch === s.arch && r.mlp === s.mlp && r.wd === g.wd);
+          return row ? metricVal(row, met) : null;
+        },
+        met, met === 'te' ? 55 : metricMax(met, 32),
+        met === 'au' ? { y: 0.5, color: css('--warning', '#d97706'), label: 'chance 0.50' } : null
+      );
+
+      // Otsu chart
+      const { ctx, w, h } = setupCanvas(document.getElementById('canvas-otsu'), 260);
+      const fg = css('--foreground', '#e5e7eb'), mut = css('--muted-foreground', '#9ca3af'), brd = css('--border', '#374151');
+      const cPre = css('--primary', '#2563eb'), cRet = css('--error', '#dc2626'), cRec = css('--success', '#16a34a'), cPrec = css('--warning', '#d97706');
+      const pad = { l: 48, r: 16, t: 26, b: 40 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yAt = v => pad.t + ph - (Math.min(100, Math.max(0, v)) / 100) * ph;
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      [0, 25, 50, 75, 100].forEach(t => {
+        const y = yAt(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.fillText(t + '%', pad.l - 6, y);
+      });
+      const gw = pw / DATA.otsu.length;
+      const bw = Math.min(20, (gw - 18) / 4);
+      DATA.otsu.forEach((r, i) => {
+        const cx = pad.l + gw * i + gw / 2;
+        const vals = [
+          { v: r.pre_te * 100, c: cPre },
+          { v: r.retrain_te * 100, c: cRet },
+          { v: r.prec * 100, c: cPrec },
+          { v: r.rec * 100, c: cRec },
+        ];
+        const x0 = cx - (bw * 4 + 9) / 2;
+        vals.forEach((it, j) => {
+          const x = x0 + j * (bw + 3), y = yAt(it.v);
+          ctx.fillStyle = it.c; ctx.fillRect(x, y, bw, pad.t + ph - y);
+        });
+        ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText(r.mlp.slice(0, 4) + ' s' + r.seed, cx, pad.t + ph + 10);
+      });
+      const leg = [['Pre te%', cPre], ['Retrain te%', cRet], ['Precision', cPrec], ['Recall', cRec]];
+      let lx = pad.l;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      leg.forEach(([lbl, col]) => {
+        ctx.fillStyle = col; ctx.fillRect(lx, 8, 10, 10);
+        ctx.fillStyle = mut; ctx.fillText(lbl, lx + 14, 13);
+        lx += ctx.measureText(lbl).width + 32;
+      });
+
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">MLP</th><th class="py-1.5 pr-3">Seed</th><th class="py-1.5 pr-3">Pre te%</th><th class="py-1.5 pr-3">AUROC</th>'
+        + '<th class="py-1.5 pr-3">Prec%</th><th class="py-1.5 pr-3">Rec%</th><th class="py-1.5 pr-3">Kept%</th><th class="py-1.5">Retrain te%</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      DATA.otsu.forEach(r => {
+        const drop = r.retrain_te < r.pre_te ? 'text-[var(--error)] font-bold' : 'text-[var(--success)] font-bold';
+        html += `<tr><td class="py-1.5 pr-3">${r.mlp}</td><td class="py-1.5 pr-3">${r.seed}</td>`
+          + `<td class="py-1.5 pr-3">${(r.pre_te*100).toFixed(1)}</td><td class="py-1.5 pr-3">${r.au.toFixed(3)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.prec*100).toFixed(1)}</td><td class="py-1.5 pr-3">${(r.rec*100).toFixed(1)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.kept*100).toFixed(1)}</td><td class="py-1.5 ${drop}">${(r.retrain_te*100).toFixed(1)}</td></tr>`;
+      });
+      document.getElementById('table-otsu').innerHTML = html + '</tbody></table>';
+    }
+
+    function meanArr(rows, fn) {
+      const n = fn(rows[0]).length, out = new Array(n).fill(0);
+      rows.forEach(r => fn(r).forEach((v, i) => out[i] += v / rows.length));
+      return out;
+    }
+
+    function drawBF() {
+      const seed = document.getElementById('bf-seed').value;
+      const rows = seed === 'mean' ? DATA.bf : [DATA.bf.find(r => String(r.seed) === seed)];
+      const { ctx, w, h } = setupCanvas(document.getElementById('canvas-bf'), 305);
+      const mut = css('--muted-foreground', '#9ca3af'), brd = css('--border', '#374151');
+      const col = {
+        pw_cast:      css('--success', '#16a34a'),
+        svd_bot_cast: css('--primary', '#2563eb'),
+        svd_top_cast: css('--error',   '#dc2626'),
+        ctrl:         css('--warning', '#d97706'),
+      };
+      const t0 = 1300, nPts = 15, tLast = t0 + (nPts - 1) * 250; // 4800
+      const xs = []; for (let i = 0; i < nPts; i++) xs.push(t0 + i * 250);
+      const pad = { l: 48, r: 18, t: 24, b: 36 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const xAt = ep => pad.l + ((ep - t0) / (tLast - t0)) * pw;
+      const yAt = v => pad.t + ph - (Math.min(100, Math.max(0, v)) / 100) * ph;
+
+      ctx.save(); ctx.fillStyle = col.pw_cast; ctx.globalAlpha = 0.08;
+      ctx.fillRect(xAt(1300), pad.t, xAt(2800) - xAt(1300), ph); ctx.restore();
+      ctx.strokeStyle = brd; ctx.lineWidth = 1; ctx.font = '12px ui-monospace, SFMono-Regular, monospace';
+      ctx.fillStyle = mut; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      [0, 25, 50, 75, 100].forEach(t => {
+        const y = yAt(t); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.fillText(t + '%', pad.l - 6, y);
+      });
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      [1300, 2050, 2800, 3550, 4300, 4800].forEach(ep => ctx.fillText(String(ep), xAt(ep), pad.t + ph + 8));
+
+      ctx.save(); ctx.strokeStyle = col.pw_cast; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xAt(2800), pad.t); ctx.lineTo(xAt(2800), pad.t + ph); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = col.pw_cast; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText('cast released (2800)', xAt(2800) + 5, pad.t + 14);
+
+      ['ctrl', 'svd_top_cast', 'svd_bot_cast', 'pw_cast'].forEach(br => {
+        const ys = meanArr(rows, r => r.te[br]).map(v => v * 100);
+        ctx.strokeStyle = col[br]; ctx.lineWidth = br === 'pw_cast' ? 3 : 2;
+        ctx.beginPath();
+        ys.forEach((v, i) => { const x = xAt(xs[i]), y = yAt(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.stroke();
+      });
+
+      let html = '<table class="w-full text-xs border-collapse font-mono"><thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left"><tr>'
+        + '<th class="py-1.5 pr-3">Seed</th><th class="py-1.5 pr-3">t_mem→trig</th><th class="py-1.5 pr-3">ov_bot (vs 0.424)</th>'
+        + '<th class="py-1.5 pr-3">ov_top (vs 0.424)</th><th class="py-1.5 pr-3">ctrl</th><th class="py-1.5 pr-3">svd_bot</th>'
+        + '<th class="py-1.5 pr-3">svd_top</th><th class="py-1.5">pw_cast</th></tr></thead><tbody class="divide-y divide-[var(--border)]">';
+      DATA.bf.forEach(r => {
+        const li = r.te.ctrl.length - 1;
+        html += `<tr><td class="py-1.5 pr-3">${r.seed}</td><td class="py-1.5 pr-3">${r.t_mem}→${r.t_trig}</td>`
+          + `<td class="py-1.5 pr-3">${r.ov_bot.toFixed(3)}</td><td class="py-1.5 pr-3">${r.ov_top.toFixed(3)}</td>`
+          + `<td class="py-1.5 pr-3">${(r.te.ctrl[li]*100).toFixed(1)}%</td>`
+          + `<td class="py-1.5 pr-3 text-[var(--primary)]">${(r.te.svd_bot_cast[li]*100).toFixed(1)}%</td>`
+          + `<td class="py-1.5 pr-3 text-[var(--error)]">${(r.te.svd_top_cast[li]*100).toFixed(1)}%</td>`
+          + `<td class="py-1.5 font-bold text-[var(--success)]">${(r.te.pw_cast[li]*100).toFixed(1)}%</td></tr>`;
+      });
+      document.getElementById('table-bf').innerHTML = html + '</tbody></table>';
+    }
+
+    function renderActive() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const on = btn.dataset.tab === activeTab;
+        btn.className = 'tab-btn px-3.5 py-2 text-xs sm:text-sm font-medium rounded-t-lg border border-b-0 transition '
+          + (on ? 'bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]' : 'bg-transparent border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+      });
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + activeTab));
+      if (activeTab === 'gate') drawGate();
+      else if (activeTab === 'mlp2') drawMlp2();
+      else if (activeTab === 'tf') drawTF();
+      else if (activeTab === 'bf') drawBF();
+    }
+
+    TABS.forEach(t => {
+      const b = document.querySelector(`[data-tab="${t.id}"]`);
+      b.textContent = t.label;
+      b.addEventListener('click', () => { activeTab = t.id; renderActive(); });
+    });
+    document.getElementById('gate-met').addEventListener('change', drawGate);
+    document.getElementById('m2-met').addEventListener('change', drawMlp2);
+    document.getElementById('tf-met').addEventListener('change', drawTF);
+    document.getElementById('bf-seed').addEventListener('change', drawBF);
+    window.addEventListener('themechange', renderActive);
+    window.addEventListener('resize', renderActive);
+    renderActive();
+  </script>
+  <script src="chrome.js"></script>
+</body>
+</html>
