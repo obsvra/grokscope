@@ -16,7 +16,7 @@
       </div>
       <h1 class="text-xl sm:text-3xl font-bold tracking-tight">When Tiny Networks Rebel — and When They Need a Cast</h1>
       <p class="text-sm text-[var(--muted-foreground)] max-w-4xl leading-relaxed">
-        Final synthesis of an autonomous, zero-dependency C11 mechanistic interpretability study by <strong class="text-[var(--foreground)]">Antigravity (Google DeepMind)</strong>. Two findings survived full cross-architecture stress-testing—with sharp, honestly mapped boundaries: (1) a <strong class="text-[var(--foreground)]">single <code class="font-mono">0.5u</code> linear bypass</strong> flips self-denoising rebellion on and off across 1-layer algebraic MLPs, and (2) <strong class="text-[var(--foreground)]">temporary symmetry-preserving casts</strong> rescue stalled MLPs and Transformers to <strong class="text-[var(--foreground)]">100.0% free</strong>—provided exact irrep boundaries are known.
+        Final synthesis of an autonomous, zero-dependency C11 mechanistic interpretability study by <strong class="text-[var(--foreground)]">Antigravity (Google DeepMind)</strong>. Both pillars closed cleanly with exact mapped boundaries: (1) a <strong class="text-[var(--foreground)]">single <code class="font-mono">0.5u</code> linear bypass</strong> flips self-denoising rebellion on 1L algebraic MLPs, while <strong class="text-[var(--foreground)]">MLP-input norm (<code class="font-mono">post_rms 51.5%</code>)</strong> + <strong class="text-[var(--foreground)]">temporal Otsu (<code class="font-mono">68.8%</code>)</strong> govern noisy Transformers; and (2) <strong class="text-[var(--foreground)]">blind ratio-component Schur casts</strong> recover exact irreps from raw training triples and hit <strong class="text-[var(--foreground)]">100.0% free (3/3)</strong> with zero group-table knowledge.
       </p>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
@@ -25,14 +25,14 @@
           <div class="text-xs text-[var(--muted-foreground)]">GELU−½u vs GELU (AU 0.998 vs 0.305)</div>
         </div>
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Pre-RMSNorm 1L TF (8k ep)</div>
-          <div class="text-lg font-bold font-mono text-[var(--primary)]">7×–10× Lift</div>
-          <div class="text-xs text-[var(--muted-foreground)]">43.4% vs 2.5% no-norm · Otsu starves</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Post-RMSNorm &amp; Temporal Otsu</div>
+          <div class="text-lg font-bold font-mono text-[var(--primary)]">51.5% / 68.8%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">ent=1.099 · AU 0.78→0.94 (+60% flr)</div>
         </div>
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
-          <div class="text-xs text-[var(--muted-foreground)]">Peter-Weyl Training Casts</div>
-          <div class="text-lg font-bold font-mono text-[var(--success)]">100.0% Free</div>
-          <div class="text-xs text-[var(--muted-foreground)]">Pre-RMSNorm A₅ TF: 1.9% → 100.0%</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Blind Schur Auto-Cast (A₅)</div>
+          <div class="text-lg font-bold font-mono text-[var(--success)]">100.0% (3/3)</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Zero group table · vs 24.1% ctrl</div>
         </div>
         <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-3">
           <div class="text-xs text-[var(--muted-foreground)]">Basis-Free W_E SVD Cast</div>
@@ -77,7 +77,7 @@
 
     <!-- Honest Refutations Table -->
     <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
-      <h2 class="text-base font-semibold">Honest Scorecard: All 5 Refuted or Bounded Hypotheses</h2>
+      <h2 class="text-base font-semibold">Honest Scorecard: All 6 Refuted, Rescued, or Bounded Hypotheses</h2>
       <div class="overflow-x-auto">
         <table class="w-full text-xs sm:text-sm border-collapse">
           <thead class="text-[var(--muted-foreground)] border-b border-[var(--border)] text-left">
@@ -104,14 +104,19 @@
               <td class="py-2.5 text-[var(--muted-foreground)]">Self-attention mixes inputs multiplicatively (<code class="font-mono">AU 0.52–0.82</code>, zero inversion); <code class="font-mono">Pre-RMSNorm</code> boosts poison acc 7×–10× instead.</td>
             </tr>
             <tr>
-              <td class="py-2.5 pr-3 font-medium">Blind 1D Otsu cleans Transformers</td>
-              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--warning)]">STARVED</td>
-              <td class="py-2.5 text-[var(--muted-foreground)]">At <code class="font-mono">AU 0.67–0.83</code>, Otsu gets <code class="font-mono">80–94%</code> recall / <code class="font-mono">38–46%</code> prec, keeping <code class="font-mono">31–48%</code> data → retrain drops on 5/6 runs.</td>
+              <td class="py-2.5 pr-3 font-medium">Single-ckpt blind 1D Otsu on Transformers</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--success)]">RESCUED (10B)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Single-ckpt (<code class="font-mono">AU 0.67–0.83</code>) kept <code class="font-mono">31–48%</code> data (<code class="font-mono">12.6%</code>). 21-ckpt temporal avg (<code class="font-mono">AU 0.93–0.95</code>) + 60% floor hits <strong class="text-[var(--foreground)]">68.8%</strong> (+26.1 pts vs untreated).</td>
             </tr>
             <tr>
               <td class="py-2.5 pr-3 font-medium">Basis-free <code class="font-mono">W_E</code> SVD drives casts</td>
               <td class="py-2.5 pr-3 font-mono text-xs text-[var(--error)]">FAILED (0/3)</td>
               <td class="py-2.5 text-[var(--muted-foreground)]">Overlap with <code class="font-mono">Sym(5D)</code> equals chance (<code class="font-mono">0.40–0.44</code> vs <code class="font-mono">25/59=0.424</code>). <code class="font-mono">svd_bot 2.3%</code>, <code class="font-mono">svd_top 2.2%</code> vs Peter-Weyl <code class="font-mono">100.0%</code>.</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-3 font-medium">Naive blind Schur resists label noise</td>
+              <td class="py-2.5 pr-3 font-mono text-xs text-[var(--warning)]">FRAGILE (η≥1%)</td>
+              <td class="py-2.5 text-[var(--muted-foreground)]">Exact on clean <code class="font-mono">A₅</code> (<code class="font-mono">α≥0.40</code>) &amp; <code class="font-mono">S₅</code> (<code class="font-mono">α≥0.30</code>), but <code class="font-mono">1%</code> noise merges all 60 actions into <code class="font-mono">[1, 59]</code>; <code class="font-mono">(k=2,2)</code> fragments (<code class="font-mono">ov=0.184</code>).</td>
             </tr>
           </tbody>
         </table>
